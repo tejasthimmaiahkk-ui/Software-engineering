@@ -14,6 +14,7 @@
 --ink:light-dark(#0e1a33,#e9eefb);--mute:light-dark(#4d5b78,#9fb0d3);--line:light-dark(#d3ccba,#22355d);
 --acc:light-dark(#d0560f,#ffb547);--aqua:light-dark(#0b8a6a,#4fe0b0);--sun:light-dark(#9a6b00,#ffd36e);--bad:light-dark(#c42e2e,#ff6b6b);--blue:light-dark(#2d64c8,#6aa8ff);
 --stage:#0b1730;--stageInk:#e8eefc}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px;scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
@@ -26,11 +27,22 @@ h3{font-size:clamp(22px,2.3vw,28px);font-weight:600}
 p{margin:0 0 1em;max-width:68ch}
 code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.86em}
 code{background:var(--bg2);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
-.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.wrap{max-width:1680px;margin:0 auto;padding:0 clamp(16px,3.2vw,56px)}
 em{font-style:normal;color:var(--acc);font-weight:600}
 /* nav */
 nav.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-nav.top .wrap{display:flex;align-items:center;gap:16px;height:60px}
+nav.top .wrap{display:flex;align-items:center;gap:10px;height:60px}
+.navstrip{flex:1;display:flex;align-items:center;gap:4px;min-width:0;position:relative}
+.navstrip .scroll{flex:1;scroll-behavior:smooth;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%);padding:0 10px}
+.navarrow,.navmenu{flex:none;min-height:38px;height:38px;width:38px;padding:0;border-radius:10px;display:grid;place-items:center;font-size:18px;line-height:1}
+.navarrow[hidden]{display:none}
+.navmenu{width:auto;padding:0 12px;font-size:14px;gap:6px;display:flex}
+.navpanel{position:absolute;right:clamp(16px,3.2vw,56px);top:58px;width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 80px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px -20px #0009;padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;z-index:30}
+.navpanel[hidden]{display:none}
+.navpanel a{display:flex;gap:10px;align-items:baseline;padding:10px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.navpanel a:hover,.navpanel a.on{background:var(--bg2)}
+.navpanel a b{color:var(--acc);font:700 14px "Space Grotesk";min-width:2ch}
+@media(max-width:600px){.navarrow{display:none!important}.navmenu span{display:none}}
 .brand{flex:none;font:700 18px "Space Grotesk",sans-serif;white-space:nowrap;color:var(--ink);text-decoration:none;display:flex;gap:9px;align-items:center}
 .brand i{width:16px;height:16px;border:3px solid var(--acc);border-radius:4px;display:inline-block;position:relative}
 .brand i:after{content:"";position:absolute;inset:3px;background:var(--aqua);border-radius:1px}
@@ -57,7 +69,7 @@ section.part{padding:76px 0 24px;border-top:1px solid var(--line)}
 .src{font-size:14px;color:var(--mute)}
 .src b{color:var(--ink);font-weight:600}
 @media(max-width:860px){.part-head{grid-template-columns:minmax(0,1fr)}}
-.concept{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:32px;padding:38px 0;border-top:1px dashed var(--line)}
+.concept{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(24px,3vw,56px);padding:38px 0;border-top:1px dashed var(--line)}
 .concept.flip{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
 .concept.flip>.demo,.concept.flip>.side{order:-1}
 .concept.wide{grid-template-columns:minmax(0,1fr)}
@@ -72,7 +84,7 @@ section.part{padding:76px 0 24px;border-top:1px solid var(--line)}
 .side{display:flex;flex-direction:column;gap:12px}
 /* demo + stage */
 .demo{display:flex;flex-direction:column;gap:10px}
-.stage{position:relative;background:var(--stage);border-radius:16px;overflow:hidden;color:var(--stageInk);min-height:300px;aspect-ratio:16/11}
+.stage{position:relative;background:var(--stage);border-radius:16px;overflow:hidden;color:var(--stageInk);min-height:300px;aspect-ratio:16/11;max-height:min(76vh,760px)}
 .stage.grid{background-image:linear-gradient(#ffffff07 1px,transparent 1px),linear-gradient(90deg,#ffffff07 1px,transparent 1px);background-size:24px 24px}
 .stage:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff12}
 .stage canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:pan-y}
@@ -106,7 +118,7 @@ input[type=text],input[type=number],input[type=search],select,textarea{font:16px
 .dark{background:var(--stage);color:var(--stageInk);border-radius:14px;padding:16px}
 .dark p,.dark li{color:#c3d0ea}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{font-size:13px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--bg2);color:var(--ink);border:1px solid var(--line)}
+.chip{font-size:13px;font-weight:600;padding:5px 10px;border-radius:999px;white-space:nowrap;display:inline-block;background:var(--bg2);color:var(--ink);border:1px solid var(--line)}
 .chip.good{border-color:var(--aqua);color:var(--aqua)}.chip.bad{border-color:var(--bad);color:var(--bad)}.chip.warn{border-color:var(--sun);color:var(--sun)}
 .good{color:var(--aqua)}.bad{color:var(--bad)}.warn{color:var(--sun)}
 /* flow steps */
@@ -174,13 +186,21 @@ footer a{color:#ffc56e}
 .toc a{display:flex;gap:12px;align-items:baseline;padding:12px 14px;border-radius:12px;background:#ffffff08;color:#dbe5fa;text-decoration:none;border:1px solid #ffffff10}
 .toc a:hover{border-color:#ffb547}
 .toc a b{font:700 15px "Space Grotesk";color:#ffb547;min-width:2ch}
+
+/* wide screens */
+@media(min-width:1400px){.concept{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr)}.concept.flip{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+ .concept.wide>div>p,.concept.wide>p{max-width:90ch}.part-head{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}.part-head p{max-width:80ch}
+ .hero .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}}
+@media(min-width:1900px){body{font-size:18px}.wrap{max-width:1840px}}
+td .chip,th .chip{white-space:nowrap}
+.seg button{white-space:nowrap}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <nav class="top"><div class="wrap">
 <a class="brand" href="#top" aria-label="How software gets built"><i></i><span>How software gets built</span></a>
-<div class="scroll" id="navlinks"><a href="#craft">Craft</a><a href="#requirements">Requirements</a><a href="#design">Design</a><a href="#domain">Domain</a><a href="#architecture">Architecture</a><a href="#data">Data</a><a href="#distributed">Distributed</a><a href="#apis">APIs</a><a href="#quality">Testing</a><a href="#delivery">DevOps</a><a href="#reliability">Reliability</a><a href="#security">Security</a><a href="#scale">Scale</a><a href="#teams">Teams</a><a href="#ai">Building with AI</a><a href="#method">System design</a><a href="#glossary">Glossary</a></div></div><div class="progress" id="prog"></div></nav>
+<div class="navstrip"><button type="button" class="navarrow" id="navL" aria-label="Scroll parts left" hidden>&#8249;</button><div class="scroll" id="navlinks"><a href="#craft">Craft</a><a href="#requirements">Requirements</a><a href="#design">Design</a><a href="#domain">Domain</a><a href="#architecture">Architecture</a><a href="#data">Data</a><a href="#distributed">Distributed</a><a href="#apis">APIs</a><a href="#quality">Testing</a><a href="#delivery">DevOps</a><a href="#reliability">Reliability</a><a href="#security">Security</a><a href="#scale">Scale</a><a href="#teams">Teams</a><a href="#ai">Building with AI</a><a href="#method">System design</a><a href="#glossary">Glossary</a></div><button type="button" class="navarrow" id="navR" aria-label="Scroll parts right" hidden>&#8250;</button></div><button type="button" class="navmenu" id="navMenu" aria-expanded="false" aria-controls="navPanel"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>All parts</span></button></div><div class="navpanel" id="navPanel" hidden></div><div class="progress" id="prog"></div></nav>
 
 <header class="hero" id="top"><div class="wrap">
 <div>

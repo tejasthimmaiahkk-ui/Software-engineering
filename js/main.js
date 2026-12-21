@@ -58,6 +58,30 @@ for (const c of $$('.concept[data-topic]')) {
   render();
 })();
 
+
+// ---------- nav strip arrows, wheel scrolling and the "All parts" menu ----------
+(function navTools() {
+  const strip = $('#navlinks'), L = $('#navL'), R = $('#navR'), menu = $('#navMenu'), panel = $('#navPanel');
+  if (!strip) return;
+  const upd = () => {
+    const over = strip.scrollWidth > strip.clientWidth + 2;
+    L.hidden = !over || strip.scrollLeft < 4;
+    R.hidden = !over || strip.scrollLeft + strip.clientWidth > strip.scrollWidth - 4;
+  };
+  L.addEventListener('click', () => strip.scrollBy({ left: -strip.clientWidth * 0.7 }));
+  R.addEventListener('click', () => strip.scrollBy({ left: strip.clientWidth * 0.7 }));
+  strip.addEventListener('scroll', upd, { passive: true });
+  strip.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && strip.scrollWidth > strip.clientWidth) { strip.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  new ResizeObserver(upd).observe(strip); upd();
+  if (!menu || !panel) return;
+  panel.innerHTML = [...strip.querySelectorAll('a')].map((a, i) => `<a href="${a.getAttribute('href')}"><b>${i < 16 ? i + 1 : '·'}</b>${a.textContent}</a>`).join('');
+  const set = open => { panel.hidden = !open; menu.setAttribute('aria-expanded', String(open)); };
+  menu.addEventListener('click', e => { e.stopPropagation(); set(panel.hidden); });
+  panel.addEventListener('click', e => { if (e.target.closest('a')) set(false); });
+  document.addEventListener('click', e => { if (!panel.hidden && !panel.contains(e.target)) set(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+})();
+
 // ---------- nav highlight, progress bar, reveal ----------
 const links = $$('#navlinks a'); const prog = $('#prog');
 const secs = links.map(a => document.getElementById(a.getAttribute('href').slice(1))).filter(Boolean);
@@ -71,6 +95,7 @@ function onScroll() {
     if (on && !a.classList.contains('on')) { const sc = a.parentElement; sc.scrollTo({ left: a.offsetLeft - sc.clientWidth / 2 + a.offsetWidth / 2, behavior: 'smooth' }); }
     a.classList.toggle('on', on);
   }
+  for (const a of $$('#navPanel a')) a.classList.toggle('on', a.getAttribute('href') === '#' + cur);
   const max = document.documentElement.scrollHeight - innerHeight;
   if (prog) prog.style.width = (max > 0 ? scrollY / max * 100 : 0) + '%';
 }
