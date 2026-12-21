@@ -13,7 +13,7 @@ register('hero', root => {
   button(ctl, 'Reset', reset);
   const L = () => {
     const W = s.w, H = s.h, n = servers.length;
-    const users = { x: W * 0.09, y: H * 0.5 };
+    const users = { x: Math.max(22, W * 0.09), y: H * 0.5 };
     const lb = { x: W * 0.3, y: H * 0.5, w: Math.min(110, W * 0.15), h: 46 };
     const sw = Math.min(118, W * 0.17), sh = Math.min(46, (H * 0.78) / n - 10);
     const srv = servers.map((v, i) => ({ x: W * 0.56, y: H * 0.5 + (i - (n - 1) / 2) * (sh + 12), w: sw, h: sh }));
@@ -64,7 +64,7 @@ register('hero', root => {
       line(ctx, users.x + 20, users.y, lb.x - lb.w / 2, lb.y, { color: C.line, dash: [4, 5] });
       for (const b of srv) { line(ctx, lb.x + lb.w / 2, lb.y, b.x - b.w / 2, b.y, { color: C.line, dash: [4, 5] }); line(ctx, b.x + b.w / 2, b.y, cache.x - cache.w / 2, cache.y, { color: '#1b2d55' }); line(ctx, b.x + b.w / 2, b.y, db.x - db.w / 2, db.y, { color: '#1b2d55' }); }
       box(ctx, lb.x - lb.w / 2, lb.y - lb.h / 2, lb.w, lb.h, { fill: '#1a2c58', stroke: C.violet });
-      text(ctx, 'Load balancer', lb.x, lb.y, { size: 12 });
+      if (lb.w >= 100) text(ctx, 'Load balancer', lb.x, lb.y, { size: 12 }); else { text(ctx, 'Load', lb.x, lb.y - 8, { size: 12 }); text(ctx, 'balancer', lb.x, lb.y + 8, { size: 12 }); }
       srv.forEach((b, i) => {
         const v = servers[i]; const hot = v.up && v.load > 7;
         box(ctx, b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, { fill: v.up ? (hot ? '#4a3510' : '#12304a') : '#3a1520', stroke: v.up ? (hot ? C.amber : C.mint) : C.coral, lw: 1.5 + v.flash * 3 });
@@ -74,7 +74,7 @@ register('hero', root => {
       box(ctx, cache.x - cache.w / 2, cache.y - cache.h / 2, cache.w, cache.h, { fill: '#2a2350', stroke: C.violet });
       text(ctx, 'Cache', cache.x, cache.y, { size: 12 });
       box(ctx, db.x - db.w / 2, db.y - db.h / 2, db.w, db.h, { fill: '#3a2a12', stroke: C.amber, r: 14 });
-      text(ctx, 'Database', db.x, db.y, { size: 12 });
+      text(ctx, 'Database', db.x, db.y, { size: db.w < 80 ? 11 : 12 });
       for (const p of packets) {
         const x = p.from.x + (p.to.x - p.from.x) * Math.min(1, p.t), y = p.from.y + (p.to.y - p.from.y) * Math.min(1, p.t);
         ctx.globalAlpha = p.fade ? Math.max(0, 1 - p.fade / 0.4) : 1;

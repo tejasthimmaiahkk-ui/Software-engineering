@@ -197,6 +197,7 @@ td .chip,th .chip{white-space:nowrap}
 .concept.wide .stage{max-height:min(66vh,640px)}
 @media(min-width:1400px){.demo .kv.two,.demo>.kv{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
 .seg button{white-space:nowrap}
+.narrow-only{display:none}@media(max-width:860px){.wide-only{display:none}.narrow-only{display:inline}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>

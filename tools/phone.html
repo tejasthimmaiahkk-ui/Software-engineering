@@ -1,6 +1,46 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Phone-width preview</title>
-<style>body{margin:0;background:#333;display:flex;gap:12px;align-items:flex-start;font:13px system-ui;color:#ccc}iframe{border:0;background:#fff;flex:none}</style></head>
-<body><iframe id="f" src="../index.html" width="360" height="860" title="Site at 360 px"></iframe>
-<script>const w=new URLSearchParams(location.search).get('w');if(w)f.width=w;const s=location.hash;if(s)f.src='../index.html'+s;</script>
+<!--
+  Preview the site at phone width on a desktop browser.
+  ?w=360        iframe width (default 360)
+  ?n=5          number of side-by-side columns; each starts further down the page
+  ?demos=1      hide prose and What-if blocks so only the demos remain (for a fast visual check)
+  #hash         passed through to the first column
+  Keys: j / PageDown scroll every column down one screen, k / PageUp scroll up.
+-->
+<style>body{margin:0;background:#333;display:flex;gap:8px;align-items:flex-start;font:13px system-ui;color:#ccc;overflow:hidden}iframe{border:0;background:#fff;flex:none}</style></head>
+<body>
+<script>
+const q = new URLSearchParams(location.search);
+const w = +(q.get('w') || 360), n = +(q.get('n') || 1), demos = q.get('demos') === '1';
+const H = innerHeight - 4;
+const frames = [];
+for (let i = 0; i < n; i++) {
+  const f = document.createElement('iframe');
+  f.width = w; f.height = H; f.title = 'Site at ' + w + ' px, column ' + (i + 1);
+  f.src = '../index.html' + (i === 0 ? location.hash : '');
+  document.body.append(f); frames.push(f);
+}
+const CSS = `.hero,.part-head>div:last-child,.concept>div:first-child>:not(h3),.whatif,#glossary,footer{display:none!important}
+.concept{min-height:0!important;padding:10px 0!important}.reveal{opacity:1!important;transform:none!important}`;
+let step = 0;
+function place() {
+  frames.forEach((f, i) => {
+    const d = f.contentDocument; if (!d || !d.body) return;
+    const per = Math.ceil(d.documentElement.scrollHeight / n);
+    f.contentWindow.scrollTo(0, i * per + step * (H - 60));
+  });
+}
+function key(e) {
+  if (n < 2) return;
+  if (e.key === 'j' || e.key === 'PageDown') { step++; place(); e.preventDefault(); }
+  if (e.key === 'k' || e.key === 'PageUp') { step = Math.max(0, step - 1); place(); e.preventDefault(); }
+}
+frames.forEach(f => f.addEventListener('load', () => {
+  if (demos) { const s = f.contentDocument.createElement('style'); s.textContent = CSS; f.contentDocument.head.append(s); }
+  setTimeout(place, 800);
+  f.contentWindow.addEventListener('keydown', key);
+}));
+addEventListener('keydown', key);
+</script>
 </body></html>
