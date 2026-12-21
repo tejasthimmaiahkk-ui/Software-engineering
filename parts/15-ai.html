@@ -1,0 +1,90 @@
+<section class="part" id="ai" data-nav="Building with AI"><div class="wrap">
+<div class="part-head">
+<div><div class="num">Part 15</div><h2>Building with AI, and building AI features</h2></div>
+<div><p>Two jobs share one set of ideas. You direct AI agents that write your code, and you build products that call AI models. Both go well when you understand how a model behaves, what to feed it, how to check its work, and where it quietly fails.</p><p class="src">From <b>Software Engineering: A Modern Approach</b> (Valente, bonus chapter on AI-assisted software engineering), <b>SWEBOK v4</b> (Computing Foundations: AI and machine learning; Software Security) and widely established practice</p></div>
+</div>
+
+<div class="concept" data-topic="ai-llm">
+<div>
+<h3>How language models behave</h3>
+<p>A large language model (LLM) reads text as <em>tokens</em>: word pieces, roughly three quarters of an English word each. Its whole job is to look at the tokens so far and produce a probability for every possible next token. It picks one, appends it, and repeats. Everything it does, from writing code to answering questions, is that loop running thousands of times.</p>
+<p>How it picks is set by <em>temperature</em>. Low temperature almost always takes the most likely token: steady and repetitive. Higher temperature flattens the odds so less likely tokens get a chance: more varied, and more often wrong. Because sampling is random, the same prompt can give different answers on different runs. Build as if it will.</p>
+<p>The model only sees what fits in its <em>context window</em>: the system prompt, your documents, the chat so far and any tool results, all counted in tokens. Anything that doesn't fit is simply not there. It also knows nothing after its <em>knowledge cutoff</em> (the date its training data ends) unless you put that information in the context.</p>
+<div class="kv">
+<div><b>Hallucination</b><p>The model produces fluent text that is false: a function that doesn't exist, a made-up citation, a confident wrong number. It is predicting what sounds right, not looking anything up.</p></div>
+<div><b>Good at</b><p>Patterns it has seen often: common code, transforming text, summarising, explaining, drafting, translating between formats. Work that is easy to check.</p></div>
+<div><b>Weak at</b><p>Exact arithmetic, counting, rare or very new libraries, long chains of reasoning with no feedback, and facts that live only in your company. Give it tools and documents for these.</p></div>
+<div><b>Embeddings</b><p>A separate use of a model: turn a piece of text into a list of numbers (a vector) so that texts with similar meaning land close together. That makes "search by meaning" possible, which the next topic builds on.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> never trust a name you can't verify. When an agent uses an API, flag or package you don't recognise, ask it to show where that exists (docs link, file path, registry page) before you accept the code.</p>
+</div>
+<div class="demo" data-demo="temp"></div>
+</div>
+
+<div class="concept flip" data-topic="ai-rag">
+<div>
+<h3>Retrieval-augmented generation</h3>
+<p>A model doesn't know your refund policy, your on-call rota or last week's price change. Retrieval-augmented generation (RAG) fixes that without retraining: when a question arrives, you <em>search</em> your own documents, paste the best passages into the prompt, and tell the model to answer only from them and cite which passage it used.</p>
+<p>That gives you three things a bare model can't: knowledge that is <em>fresh</em> (update a document, not a model), <em>private</em> (your data stays in your search index) and <em>citable</em> (a human can click through and check).</p>
+<div class="steps">
+<div><b>1 · Chunk</b>Split documents into passages small enough to be specific.</div>
+<div><b>2 · Embed</b>Turn each chunk, and later each question, into a vector.</div>
+<div><b>3 · Retrieve</b>Find the top-k chunks nearest the question; optionally re-rank them.</div>
+<div><b>4 · Ground</b>Assemble the prompt: rules, chunks with ids, the question.</div>
+<div><b>5 · Cite</b>The model answers from the chunks and names its sources.</div>
+</div>
+<p>Most RAG failures are search failures, not model failures. Chunks that are too big bury the fact in noise and eat the context budget; chunks that are too small split one fact across two pieces. A top-k that's too low misses half the answer; too high adds distractors. A stale index answers confidently from last month's policy. <em>Re-ranking</em> (a second, more careful scoring pass over the first 20 to 50 hits) and <em>hybrid search</em> (meaning plus exact keywords, which catches product codes and names) are the usual fixes.</p>
+<p class="tip"><b>Directing an agent:</b> ask for a retrieval eval before any prompt tuning: 20 or more real questions, each with the chunk that should be found. Measure "was the right chunk in the top k?" first; only then judge the answers.</p>
+</div>
+<div class="demo" data-demo="rag"></div>
+</div>
+
+<div class="concept" data-topic="ai-agents">
+<div>
+<h3>Agents and tools</h3>
+<p>An <em>agent</em> is a model in a loop with tools. It plans a step, calls a tool (run the tests, read a file, search the web, query a database), looks at the result, and decides what to do next, until it judges the task done. A coding agent is exactly this, pointed at your repository and terminal.</p>
+<p>Tools are described to the model as a name, a purpose and a schema of arguments. When the model wants one, it emits a structured <em>function call</em>; your code runs the real tool and feeds the result back. The <em>Model Context Protocol</em> (MCP) is an open standard for this plumbing: a tool provider writes one MCP server, and any MCP-aware assistant can use it, much as USB lets any device plug into any computer.</p>
+<div class="kv">
+<div><b>Autonomy is a dial</b><p>Suggest only, act with approval for each step, act within a sandbox and report, or act freely. Turn it up only as far as you can check and undo the results.</p></div>
+<div><b>Sandboxes and permissions</b><p>Give the agent the least it needs: a container or branch, no production credentials, an allow-list of commands, approval for anything that deletes, deploys, pays or sends.</p></div>
+<div><b>Why long tasks fail</b><p>Small errors compound. If each step is 95% reliable, a 20-step task finishes cleanly only about a third of the time. Verification steps (run the tests, re-read the file) catch slips before they stack up.</p></div>
+<div><b>Many agents</b><p>An orchestrator can split work across subagents (one researches, one writes, one reviews). It helps for wide, separable work; it multiplies cost and confusion for tightly coupled work.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> scope tasks so they end in a check the agent can run itself ("all tests pass and <code>npm run lint</code> is clean"), and ask it to report what it verified, not just what it changed.</p>
+</div>
+<div class="demo" data-demo="agentloop"></div>
+</div>
+
+<div class="concept flip" data-topic="ai-evals">
+<div>
+<h3>Evals, guardrails and the economics of AI features</h3>
+<p>You can't unit-test a system that answers differently each time with <code>assertEqual</code>. Instead you build an <em>eval</em>: a fixed set of realistic inputs (a <em>golden set</em>) with a way to score each output. Scoring can be exact (did it return valid JSON with the right order id?), rule-based (did it mention the 30-day limit?), a second model acting as judge, or a human. Run it on every prompt or model change, like a regression test suite.</p>
+<p><em>LLM-as-judge</em> is fast and cheap, but judges have biases (they favour long answers, and their own style) and need spot checks against human ratings. Run borderline cases several times: one pass can be luck.</p>
+<div class="kv">
+<div><b>Guardrails</b><p>Checks around the model: filter inputs, validate outputs against a schema, block unknown links or personal data, require approval for risky tool calls. Layers, because no single one is perfect.</p></div>
+<div><b>Prompt injection</b><p>Text the model reads (a web page, an email, a retrieved document) can contain instructions. The model may obey them. Treat everything it reads as untrusted data, and limit what it can do, so an obeyed instruction can't do much harm.</p></div>
+<div><b>Cost and latency</b><p>You pay per token in and out, and users wait for every token. Long prompts, big models and agent loops multiply both. Cache repeated prompt prefixes, send easy requests to a smaller model, and measure cost per 1,000 requests, not per call.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> before letting an agent change a prompt or swap a model, ask it to run the eval set before and after and show you which cases flipped from pass to fail. A higher average can hide a new failure on the case that matters most.</p>
+</div>
+<div class="demo" data-demo="evals"></div>
+</div>
+
+<div class="concept" data-topic="ai-directing">
+<div>
+<h3>Directing coding agents like a senior engineer</h3>
+<p>When an agent types the code, your job moves up a level: deciding what should exist, breaking it into pieces an agent can finish and you can check, and verifying the result. That is what senior engineers already do for junior colleagues. The agent is fast, tireless and has read a lot, but it can't know your unwritten rules, and it will happily fill every gap in your request with a guess.</p>
+<div class="kv">
+<div><b>Specify</b><p>A user story, acceptance criteria you could test, non-functional needs (speed, security, accessibility), constraints (stack, libraries, patterns), and what is out of scope. "Add login" is a wish; a spec is a contract.</p></div>
+<div><b>Give context</b><p>Point it at the architecture notes, conventions and examples. Many teams keep an <code>AGENTS.md</code> or <code>CLAUDE.md</code> file in the repo so every agent session starts with how to build, test and style the code.</p></div>
+<div><b>Small, reviewable steps</b><p>One concern per change, a diff you can read in ten minutes. Big-bang changes hide mistakes. Ask for a plan first, approve it, then let it build step by step.</p></div>
+<div><b>Tests are the contract</b><p>Have it write or extend tests from the acceptance criteria, ideally before the code. Then check the tests really test the behaviour, not a mock of it.</p></div>
+<div><b>Review like an owner</b><p>Look for secrets in code, missing input validation, unhandled errors, new dependencies (does that package exist, is it maintained?), over-engineering, and edge cases nobody asked about.</p></div>
+<div><b>Keep some work</b><p>Don't delegate what you can't evaluate: core security and payments logic, irreversible data migrations, and the design decisions themselves. Delegate the typing, keep the judgement.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> end every task request with a definition of done: "Done means: tests for each acceptance criterion pass, lint is clean, no new dependencies without asking, and you list anything you were unsure about."</p>
+</div>
+<div class="demo" data-demo="spec"></div>
+</div>
+
+</div></section>

@@ -1,0 +1,91 @@
+<section class="part" id="requirements" data-nav="Requirements"><div class="wrap">
+<div class="part-head">
+<div><div class="num">Part 2</div><h2>Knowing what to build</h2></div>
+<div><p>Most failed software was built well and was still the wrong thing. Requirements engineering is the work of finding out what people actually need, writing it down clearly enough to build and test, deciding what comes first, and guessing honestly how long it will take. When AI writes the code, this is the part that stays yours.</p><p class="src">From <b>SWEBOK v4</b> (Software Requirements), <b>Software Engineering: A Modern Approach</b> by Marco Tulio Valente (ch. 3) and <b>Software Engineering at Google</b></p></div>
+</div>
+
+<div class="concept" data-topic="req-kinds">
+<div>
+<h3>Problems before solutions</h3>
+<p>People rarely ask for what they need. They ask for a solution they have already imagined: "add an export button". The engineer's job is to ask <em>why</em> until the real problem appears ("the accountant retypes our numbers into her spreadsheet every month"), because the best solution may be something else entirely (a direct integration, a scheduled email).</p>
+<p><b>Stakeholders</b> are everyone affected: users, the customer who pays, operations staff who run it, support, legal, and the developers who will maintain it. They want different things and some will never be in the room unless you invite them.</p>
+<div class="kv">
+<div><b>Elicitation</b><p>Interviews, watching people work (often the most revealing), workshops, surveys, studying existing systems and support tickets, and quick prototypes people can react to.</p></div>
+<div><b>Functional requirements</b><p>What the system does: "a user can reset their password by email".</p></div>
+<div><b>Quality requirements</b><p>How well it does it, also called non-functional requirements: speed, availability, security, usability. Good ones are measurable: "95% of searches return within 300 ms".</p></div>
+<div><b>Constraints</b><p>Limits on the solution imposed from outside: a deadline, a budget, a law, a platform the company already uses.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> give the agent the problem and the constraints, not just the feature. "Users lose their place when the app restarts; must work offline; Android 8+" leads to better designs than "add state saving".</p>
+</div>
+<div class="demo" data-demo="reqsort"></div>
+</div>
+
+<div class="concept flip" data-topic="req-stories">
+<div>
+<h3>User stories, acceptance criteria and the MVP</h3>
+<p>A <em>user story</em> is a short promise of a conversation: "As a <i>clinic receptionist</i>, I want <i>to see tomorrow's no-shows from last month</i>, so that <i>I can double-book those slots</i>." The "so that" is the part most people skip and the most valuable: it tells you what success means.</p>
+<p>Good stories follow <b>INVEST</b>: Independent, Negotiable, Valuable, Estimable, Small, Testable. Each gets <b>acceptance criteria</b>, often in Given / When / Then form: <i>Given</i> a booking was missed twice, <i>when</i> the receptionist opens tomorrow's list, <i>then</i> that patient is flagged. Criteria like these turn straight into tests. <b>Use cases</b> are the longer cousin: a main flow plus the alternative and error flows.</p>
+<div class="kv">
+<div><b>MVP</b><p>A minimum viable product is the smallest thing that tests your riskiest assumption with real users. It is an experiment, not a cheap version of the final product.</p></div>
+<div><b>Vertical slices</b><p>Build thin features that cut through every layer (screen, logic, data) so each one is usable, rather than finishing the whole database first, then the whole API, then the whole UI.</p></div>
+<div><b>A/B testing</b><p>Show two versions to random groups of users and measure which does better on a metric you chose in advance. Needs enough traffic to be meaningful.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> paste acceptance criteria into the prompt and ask the agent to write them as tests first. Then "done" means the tests pass, not "the agent says it is finished".</p>
+</div>
+<div class="demo" data-demo="mvp"></div>
+</div>
+
+<div class="concept" data-topic="req-priority">
+<div>
+<h3>Prioritizing</h3>
+<p>There is always more to build than time to build it. Prioritizing is choosing what <em>not</em> to do yet, and being able to explain why. Frameworks don't make the decision, but they make the reasoning visible so people can argue with the numbers instead of with each other.</p>
+<div class="kv">
+<div><b>RICE</b><p>Reach (how many users per period) times Impact (how much it helps each one) times Confidence (how sure you are) divided by Effort. Rewards cheap, sure, wide wins.</p></div>
+<div><b>MoSCoW</b><p>Must have, Should have, Could have, Won't have (this time). Simple and good for fixing scope against a deadline. Watch for everything drifting into "must".</p></div>
+<div><b>Kano model</b><p>Basic needs (absent: users are angry; present: nobody notices), performance needs (more is better), and delighters (unexpected, loved). Basics first.</p></div>
+<div><b>Cost of delay</b><p>What it costs per week to not have this yet: lost revenue, a fine after a legal deadline, a competitor getting there first. Urgent items with high cost of delay jump the queue.</p></div>
+</div>
+<p>The hardest skill here is saying no, kindly and with reasons. Every yes is also a cost in maintenance for years.</p>
+<p class="tip"><b>Directing an agent:</b> when an agent proposes extras ("I also added caching and an admin panel"), ask what each one is for. Unrequested features are unprioritized work you will have to maintain.</p>
+</div>
+<div class="demo" data-demo="rice"></div>
+</div>
+
+<div class="concept flip" data-topic="req-estimate">
+<div>
+<h3>Estimation and the cone of uncertainty</h3>
+<p>At the start of a project you know the least you ever will, so any single number is mostly a guess. The <em>cone of uncertainty</em>, an idea from Barry Boehm popularised by Steve McConnell, shows the commonly cited shape: at the initial concept, the real effort can plausibly be anywhere from a quarter to four times the estimate. The range narrows only as decisions are actually made.</p>
+<p>So give early estimates as ranges, and say what would narrow them. Separate three different things people mix up: an <b>estimate</b> (what we think it will take), a <b>target</b> (what the business wants) and a <b>commitment</b> (what we promise).</p>
+<div class="kv">
+<div><b>Analogy</b><p>"The last login system took three weeks." Fast and often decent, if the analogy is honest.</p></div>
+<div><b>Decomposition</b><p>Break work into small pieces, estimate each, add up. Forgotten tasks (deployment, migration, testing) are the usual error.</p></div>
+<div><b>Planning poker</b><p>Everyone reveals an estimate at once, then the highest and lowest explain. Surfaces hidden knowledge and avoids anchoring on the loudest voice.</p></div>
+<div><b>Three-point (PERT)</b><p>Ask for optimistic, most likely and pessimistic. Expected = (O + 4M + P) / 6. The spread tells you how risky the task is.</p></div>
+</div>
+<p>Hidden padding on every task gets used up (work expands to fill time). A visible project-level buffer, owned and tracked, is more honest and usually smaller.</p>
+<p class="tip"><b>Directing an agent:</b> agents make the coding step short and very variable. Estimate the parts that don't shrink: clarifying requirements, review, testing, integration and rollout.</p>
+</div>
+<div class="demo" data-demo="cone"></div>
+</div>
+
+<div class="concept wide" data-topic="req-quality">
+<div>
+<h3>Quality attributes: the -ilities</h3>
+<p>Functional requirements decide what a system does; quality attributes decide its shape. Two systems with identical features can need completely different architectures if one serves ten users and the other ten million, or one handles medical records.</p>
+<div class="grid">
+<div class="card"><div class="k">Speed</div><h4>Performance</h4><p>How fast it responds and how much work per second it handles. Usually stated as a percentile: p95 under 200 ms.</p></div>
+<div class="card"><div class="k">Growth</div><h4>Scalability</h4><p>How well it copes as load grows, and what it costs to grow.</p></div>
+<div class="card"><div class="k">Uptime</div><h4>Availability</h4><p>The share of time it is usable, such as 99.9% a month (about 43 minutes of downtime).</p></div>
+<div class="card"><div class="k">Correctness</div><h4>Reliability</h4><p>Whether it does the right thing consistently, without losing or corrupting data.</p></div>
+<div class="card"><div class="k">Protection</div><h4>Security</h4><p>Keeping data confidential, intact and available to the right people only.</p></div>
+<div class="card"><div class="k">Change</div><h4>Maintainability</h4><p>How easily the team can understand, fix and extend it.</p></div>
+<div class="card"><div class="k">People</div><h4>Usability</h4><p>How easily users reach their goals, including people using assistive technology.</p></div>
+<div class="card"><div class="k">Money</div><h4>Cost</h4><p>To build, to run every month and to keep a team on it.</p></div>
+</div>
+<p>They pull against each other. Encryption costs a little speed; a second region costs a lot of money; microservices buy independent scaling and pay for it with network failures. Vague wishes ("it should be fast") can't be designed for, so architects write <em>quality attribute scenarios</em>: a <b>stimulus</b> (1,000 users log in at 9 am), the <b>environment</b> (normal operation), the expected <b>response</b> (all are served) and a <b>measure</b> (p95 login under 1 second).</p>
+<p class="tip"><b>Directing an agent:</b> state two or three quality scenarios with numbers in every design prompt. Without them an agent optimises for whatever its training made typical, which may be far too much or far too little for you.</p>
+</div>
+<div class="demo" data-demo="qualities"></div>
+</div>
+
+</div></section>

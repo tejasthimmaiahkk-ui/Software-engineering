@@ -1,0 +1,134 @@
+<section class="part" id="distributed" data-nav="Distributed"><div class="wrap">
+<div class="part-head">
+<div><div class="num">Part 7</div><h2>Distributed systems: when the network is part of your program</h2></div>
+<div><p>The moment your program talks to another machine, the network becomes part of your logic. Messages are slow, get lost, arrive twice or out of order, and the other side can die halfway through a job. This part gives you the mental models seniors use to reason about that: what can fail, what you can honestly promise, and the patterns that keep a system standing while parts of it fall over.</p><p class="src">From <b>Distributed Systems for Fun and Profit</b> (Mikito Takada), <b>Site Reliability Engineering</b> (chapters 21 to 23: overload, cascading failure, consensus) and <b>Microsoft Cloud Design Patterns</b></p></div>
+</div>
+
+<div class="concept" data-topic="dist-latency">
+<div>
+<h3>The network is not free</h3>
+<p>A function call inside one program takes nanoseconds and has two outcomes: it returns or it throws. A call to another machine takes thousands to millions of times longer, and it has a third outcome: <em>you don't know</em>. The request may have been lost. The server may have done the work and the reply got lost. Or it is just slow and the answer will arrive after you gave up.</p>
+<p>That third outcome is called <b>partial failure</b>: some parts of the system work while others don't, and nobody has a complete view. It is the defining problem of distributed systems, and nearly every pattern in this part exists to cope with it.</p>
+<p>So why distribute at all? Takada lists the goals: <b>scalability</b> (more work than one machine can do), <b>availability</b> and <b>fault tolerance</b> (survive a machine dying), and <b>performance</b> (be close to users). The price is complexity, so a single well-sized machine is still the right answer more often than people admit.</p>
+<div class="kv">
+<div><b>Orders of magnitude (rules of thumb)</b><p>RAM read about 100 ns. SSD read tens of microseconds. Round trip inside one datacenter about half a millisecond. Round trip across a continent about 100 to 150 ms. Light in fibre sets that last floor; no upgrade fixes it.</p></div>
+<div><b>The fallacies of distributed computing</b><p>Eight comfortable lies, collected at Sun in the 1990s: the network is reliable, latency is zero, bandwidth is infinite, the network is secure, topology doesn't change, there is one administrator, transport cost is zero, the network is homogeneous. Code written as if any of them were true breaks in production.</p></div>
+<div><b>Chatty is expensive</b><p>Fifty small calls in a loop that each cost 1 ms is 50 ms you can't optimise away with a faster CPU. Batch, cache, or move the work to where the data lives.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> for every remote call an agent writes, ask "what happens if this hangs for 30 seconds, fails, or succeeds but the reply is lost?" Each call needs a timeout and a decided behaviour for all three outcomes.</p>
+</div>
+<div class="demo" data-demo="latency"></div>
+</div>
+
+<div class="concept flip" data-topic="dist-cap">
+<div>
+<h3>Consistency, availability and partitions</h3>
+<p>To survive failures you keep copies of data on several machines (<b>replicas</b>). The moment copies exist, they can disagree. The <b>CAP theorem</b> says what you can do about it, and it is usually misquoted as "pick two of three". The accurate version: networks will sometimes split (a <b>partition</b>), and <em>during a partition</em> each replica must choose. Either it stays <b>consistent</b> by refusing or waiting until it can be sure it has the latest data, or it stays <b>available</b> by answering with what it has, which may be stale.</p>
+<p><b>PACELC</b> adds the everyday half: if there is a Partition, choose A or C; Else, even when everything is healthy, choose between Latency and Consistency. Waiting for a majority of replicas to confirm each write is consistent but slower.</p>
+<div class="kv">
+<div><b>Linearizable</b><p>The system behaves like one copy. Once a write finishes, every later read sees it. Needed for bank balances, unique usernames, "last seat on the flight".</p></div>
+<div><b>Sequential and causal</b><p>Everyone sees operations in one order (sequential), or at least sees causes before effects (causal): nobody sees the reply before the question.</p></div>
+<div><b>Read-your-writes</b><p>A session guarantee: you always see your own changes, even if others see them a moment later. Users notice its absence instantly ("I saved it, where did it go?").</p></div>
+<div><b>Eventual</b><p>If writes stop, replicas converge. Fine for like counts, feeds and shopping carts (Amazon's Dynamo merged carts rather than lose an item). Always ask: how stale, and what does the user see meanwhile?</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> ask which consistency model each piece of data needs and have it written down per entity. "Eventually consistent" is only an acceptable answer when it comes with a staleness bound and a plan for conflicts.</p>
+</div>
+<div class="demo" data-demo="cap"></div>
+</div>
+
+<div class="concept" data-topic="dist-time">
+<div>
+<h3>Time, order and clocks</h3>
+<p>Every machine has its own quartz clock, and they drift. Clock sync (NTP) usually keeps them within a few milliseconds, sometimes much worse, and a clock can even jump backwards when corrected. So comparing timestamps from two machines to decide <em>which happened first</em> is unreliable, exactly when it matters most.</p>
+<p>Leslie Lamport's 1978 insight was that we usually don't need real time, we need <b>order</b>: did A possibly cause B? A <b>Lamport clock</b> is a counter on each process. Increment it on every event, attach it to every message, and on receive jump to max(mine, received) + 1. If A caused B, A's number is smaller. A <b>vector clock</b> keeps one counter per process, which also lets you detect when two events are <b>concurrent</b> (neither caused the other), which is exactly when you have a conflict to resolve.</p>
+<div class="kv">
+<div><b>Last-writer-wins is a silent data loss policy</b><p>"Keep the newest timestamp" throws away one of two concurrent writes, and with skewed clocks it can throw away the newer one. Fine for a "last seen" field, dangerous for anything a user typed.</p></div>
+<div><b>CRDTs in one paragraph</b><p>Conflict-free replicated data types are counters, sets, maps and even text whose merge gives the same result in any order. Replicas accept writes independently and converge without coordination. Collaborative editors and offline-first apps use them.</p></div>
+<div><b>Or buy certainty with hardware</b><p>Google Spanner uses GPS and atomic clocks to bound clock error, then waits out that uncertainty before committing. Most of us use sequence numbers from a single leader instead.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> if an agent resolves conflicts with "latest <code>updated_at</code> wins", ask where that timestamp comes from and what happens to a concurrent edit. For collaborative features, ask about server-assigned versions or CRDTs.</p>
+</div>
+<div class="demo" data-demo="clocks"></div>
+</div>
+
+<div class="concept flip" data-topic="dist-consensus">
+<div>
+<h3>Consensus and leader election</h3>
+<p>Many systems need machines to agree on one thing: who the leader is, whether a transaction committed, the order of writes. It sounds easy and is famously hard. The <b>FLP result</b> proves that if messages can be delayed without limit and even one machine may crash, no algorithm can guarantee agreement in bounded time, because a slow machine and a dead one look the same. Real systems escape by using timeouts: they are always <em>safe</em> (never agree on two different answers) and make progress whenever the network behaves.</p>
+<p>The workhorse is the <b>majority quorum</b>. With 5 nodes, any two groups of 3 overlap in at least one node, so two conflicting decisions can't both win. That is why clusters have odd sizes: 3 nodes tolerate 1 failure, 5 tolerate 2, and a 4th or 6th node adds cost without adding tolerance.</p>
+<div class="steps">
+<div><b>1 · Follow</b>Followers expect a heartbeat from the leader. Each has a randomised election timeout.</div>
+<div><b>2 · Stand</b>A follower that hears nothing in time becomes a candidate, increments the <b>term</b> and asks for votes.</div>
+<div><b>3 · Win</b>Each node votes once per term. A majority makes a leader, which starts heartbeats.</div>
+<div><b>4 · Commit</b>A write is committed once a majority stores it. A stale leader in a minority can't commit anything.</div>
+</div>
+<div class="kv">
+<div><b>Split brain</b><p>Two nodes both believe they lead and both accept writes. Majorities and terms prevent it; for external resources add <b>fencing tokens</b> (the term number) so storage rejects the old leader.</p></div>
+<div><b>Two-phase commit is not consensus</b><p>2PC makes several different resources commit atomically (prepare, then commit), but if the coordinator dies after "prepare" everyone waits. Paxos and Raft replicate one log among peers and survive a minority failing.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> never let an agent hand-roll consensus or leader election. Ask for a proven service (etcd, ZooKeeper, Consul, or a database lock with a lease) plus fencing tokens, and ask it to explain what happens during a partition.</p>
+</div>
+<div class="demo" data-demo="raft"></div>
+</div>
+
+<div class="concept" data-topic="dist-failure">
+<div>
+<h3>Timeouts, retries and the thundering herd</h3>
+<p><b>Every remote call needs a timeout.</b> Without one, a slow dependency holds your threads and connections until your own service stops answering. Set it from measured latency (a little above the 99th percentile), and pass a <b>deadline</b> down the chain so a downstream service doesn't keep working on a request the user abandoned.</p>
+<p><b>Retries</b> rescue you from brief blips, but they multiply load at the worst moment: when a server is struggling, every client retrying makes it struggle more. Three rules keep retries safe:</p>
+<div class="kv">
+<div><b>Back off exponentially</b><p>Wait 0.25 s, then 0.5, 1, 2, up to a cap, so pressure drops while the server recovers.</p></div>
+<div><b>Add jitter</b><p>Randomise each wait. Without it, clients that failed together retry together, in synchronized waves (the <b>thundering herd</b>).</p></div>
+<div><b>Budget and place retries</b><p>Cap retries (the SRE book suggests about 10% of requests), retry at one layer only (three layers each retrying three times is 27 calls), and only retry operations that are safe to repeat.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> ask for the retry policy as explicit config: max attempts, base and cap, jitter, which errors are retryable (timeouts, 503, 429 honouring <code>Retry-After</code>; never 400), and at which layer it lives.</p>
+</div>
+<div class="demo" data-demo="retry"></div>
+</div>
+
+<div class="concept flip" data-topic="dist-breaker">
+<div>
+<h3>Circuit breakers, bulkheads and cascading failure</h3>
+<p>A <b>cascading failure</b> is one fault spreading through a system. A slow dependency ties up callers' threads, so callers become slow, so their callers time out and retry, and soon everything is down. Or one overloaded server crashes and its traffic tips over the next one. The SRE book gives it a whole chapter because it is how small faults become large outages.</p>
+<div class="kv">
+<div><b>Circuit breaker</b><p>Wraps calls to a dependency. <b>Closed</b>: calls pass, failures are counted. Too many failures and it goes <b>open</b>: calls fail instantly without touching the dependency, giving it room to recover. After a cooldown it goes <b>half-open</b> and lets a trial call through; success closes it, failure opens it again.</p></div>
+<div><b>Bulkhead</b><p>Separate pools of threads or connections per dependency, like watertight compartments in a ship, so one slow dependency can sink only its own pool.</p></div>
+<div><b>Load shedding</b><p>When over capacity, reject some requests early with a fast 503 rather than serve everyone slowly. Shed the least important traffic first.</p></div>
+<div><b>Graceful degradation</b><p>Serve a smaller answer: cached recommendations, a hidden widget, read-only mode. Decide this as a product choice in advance, not in the middle of an outage.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> for each dependency, ask "what does the user see when this is down?" The answer should be a deliberate fallback (cached value, hidden section, clear error), backed by a breaker and a separate connection pool.</p>
+</div>
+<div class="demo" data-demo="breaker"></div>
+</div>
+
+<div class="concept" data-topic="dist-queues">
+<div>
+<h3>Queues, backpressure and Little's law</h3>
+<p>Put a <b>queue</b> between a producer and a consumer and two good things happen: bursts are absorbed (the Cloud Design Patterns call this <b>queue-based load leveling</b>), and you can add more consumers that pull from the same queue (<b>competing consumers</b>). But a queue does not create capacity. If work arrives faster than it is finished on average, the queue grows without limit, and so does the wait.</p>
+<p><b>Little's law</b> ties it together: <code>L = λ × W</code>. The average number of items in the system equals the arrival rate times the average time each spends there. At 200 requests per second and 50 ms each, about 10 are in flight. It works for queues, thread pools, checkout lines and hiring pipelines, and it lets you size things on the back of an envelope.</p>
+<div class="kv">
+<div><b>Utilisation is a trap</b><p>With random arrivals, waiting time climbs steeply as utilisation nears 100%. Running at 70 to 80% leaves headroom for bursts.</p></div>
+<div><b>Backpressure</b><p>A full queue should push back: a bounded size, a 429 to producers, or slower intake. An unbounded queue just moves the outage to "out of memory" later.</p></div>
+<div><b>Queues and pub/sub</b><p>A queue hands each message to one consumer. Publish/subscribe (topics) gives each event to every subscriber, so new consumers can be added without touching the producer.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> ask for queue depth and age of the oldest message as metrics with alerts, a maximum size, and a decided behaviour when the queue is full.</p>
+</div>
+<div class="demo" data-demo="queue"></div>
+</div>
+
+<div class="concept flip" data-topic="dist-exactly">
+<div>
+<h3>Delivered twice: idempotency, outbox and sagas</h3>
+<p>Messaging systems offer three delivery promises. <b>At-most-once</b>: send and forget, may lose messages. <b>At-least-once</b>: retry until acknowledged, may deliver duplicates. <b>Exactly-once delivery</b> across a network is not possible in general, because the sender can never tell "lost request" from "lost acknowledgement". What products call exactly-once is at-least-once delivery plus <b>idempotent processing</b>: handling the same message twice has the same effect as handling it once.</p>
+<div class="kv">
+<div><b>Idempotency key</b><p>The client invents a unique key per logical operation and sends it with every retry. The server stores key and result in the same transaction as the work; a repeat returns the stored result instead of acting again.</p></div>
+<div><b>Outbox pattern</b><p>Writing to your database and publishing an event are two systems, and one can fail after the other (the dual-write problem). Instead, write the event to an outbox table in the same transaction, and let a relay publish it.</p></div>
+<div><b>Saga</b><p>A long business process (book flight, hotel, car) split into local steps, each with a <b>compensating action</b> (cancel, refund) to undo it if a later step fails. No distributed lock, but the in-between states are visible.</p></div>
+<div><b>Poison messages and dead-letter queues</b><p>A message that always crashes its handler would block the queue forever. After a few attempts, move it to a dead-letter queue for a human, and alert.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> for any message handler or payment-like POST, ask "what happens if this exact request is processed twice?" and require a test that delivers it twice and checks the effect happened once.</p>
+</div>
+<div class="demo" data-demo="idem"></div>
+</div>
+
+</div></section>

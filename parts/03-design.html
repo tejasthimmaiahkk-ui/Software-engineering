@@ -1,0 +1,103 @@
+<section class="part" id="design" data-nav="Design"><div class="wrap">
+<div class="part-head">
+<div><div class="num">Part 3</div><h2>Design principles</h2></div>
+<div><p>Design is every decision about how the code is split up: which pieces exist, what each one knows, and how they talk. An AI agent can type any design you ask for, so the valuable skill is knowing which design to ask for and spotting a bad one in a diff. This part gives you the vocabulary and the judgement: complexity, coupling, SOLID, rules of thumb, diagrams and contracts.</p><p class="src">From <b>SWEBOK v4</b> (Software Design, Software Construction), <b>Software Engineering: A Modern Approach</b> by Marco Tulio Valente (ch. 4 to 6) and <b>Building Secure and Reliable Systems</b> (ch. 6, Design for Understandability)</p></div>
+</div>
+
+<div class="concept" data-topic="des-complexity">
+<div>
+<h3>Complexity is the enemy</h3>
+<p>Most software does not die from a bug. It dies because every change takes longer than the last, until nobody dares touch it. That slow death has one cause: <em>complexity</em>, meaning anything that makes the system hard to understand or change.</p>
+<p>Some complexity is <em>essential</em>: tax law is complicated, so tax code will be too. The rest is <em>accidental</em>: complexity we added ourselves through tangled structure, clever tricks, inconsistent names or leftover half-finished ideas. Good design cannot remove essential complexity, but it can hide it behind a simple face and refuse to add the accidental kind.</p>
+<p>The main tool is <em>information hiding</em>: each module keeps a secret (a file format, an algorithm, a vendor) so nobody else depends on it. The best modules are <em>deep</em>: a small, simple interface over a lot of useful work. A <em>shallow</em> module has an interface almost as complicated as its insides, so callers gain little and must still learn everything.</p>
+<div class="kv">
+<div><b>Conceptual integrity</b><p>A system feels designed by one mind: one way to do each thing, consistent names, the same patterns everywhere. Five clever ideas used once each are worse than one ordinary idea used everywhere.</p></div>
+<div><b>Understandability is a safety feature</b><p>Building Secure and Reliable Systems argues that a system you cannot reason about is one you cannot secure or debug at 3 a.m. Simple, consistent designs have fewer places for bugs to hide.</p></div>
+<div><b>Cognitive load</b><p>The test of a design is how much a reader must hold in their head to make a safe change. Count the things a caller must know, not the lines of code.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> agents happily produce many thin wrapper classes. Ask "what does each module hide from its callers?" If the answer is "nothing", ask the agent to merge them into fewer, deeper modules with smaller interfaces.</p>
+</div>
+<div class="demo" data-demo="deep"></div>
+</div>
+
+<div class="concept flip" data-topic="des-coupling">
+<div>
+<h3>Coupling and cohesion</h3>
+<p><em>Coupling</em> is how much one module depends on another. <em>Cohesion</em> is how strongly the things inside one module belong together. The goal is the famous pair: <em>low coupling, high cohesion</em>. Things that change together live together; things that change for different reasons live apart and talk through narrow, stable interfaces.</p>
+<p>The reason is the <em>change ripple</em>. When modules reach into each other's internals, one change forces edits in its neighbours, then in their neighbours. In a tangled codebase a one-line change becomes a ten-file pull request and a nervous release. In a modular one, the ripple stops at an interface.</p>
+<div class="kv">
+<div><b>Kinds of coupling, worst to best</b><p>Content (reaching into another module's private data), common (sharing global state), control (passing a flag that tells the other module what to do), stamp (passing a whole record when two fields would do), data (passing just the values needed).</p></div>
+<div><b>Hidden coupling</b><p>Two modules that never call each other can still be coupled: same database table, same file format, same assumption about time zones, or "B must run after A" (temporal coupling).</p></div>
+<div><b>Cycles</b><p>If A depends on B and B depends on A, they are really one module wearing two names. Cycles make it impossible to change, test or deploy either part alone.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> before accepting a change, look at the list of files touched. Ask "why did this feature need to edit these five modules?" A wide diff for a small feature is the clearest sign of coupling.</p>
+</div>
+<div class="demo" data-demo="coupling"></div>
+</div>
+
+<div class="concept" data-topic="des-solid">
+<div>
+<h3>SOLID and dependency inversion</h3>
+<p>SOLID is five principles collected by Robert C. Martin for object-oriented design. They are not laws, but they name the most common ways designs go wrong, which makes them useful words in a code review or a prompt.</p>
+<div class="kv">
+<div><b>S · Single responsibility</b><p>A module should have one reason to change, meaning one group of people who would ask for changes. An Invoice class that also formats PDFs and sends emails changes whenever accounting, design or IT change their minds.</p></div>
+<div><b>O · Open/closed</b><p>Open for extension, closed for modification: add a new payment method by adding a new class, not by editing a growing switch statement that every payment shares.</p></div>
+<div><b>L · Liskov substitution</b><p>A subtype must work anywhere its parent is expected. If ReadOnlyList inherits from List but throws on add(), code written for List will break. Inheritance must keep the parent's promises.</p></div>
+<div><b>I · Interface segregation</b><p>Many small interfaces beat one fat one. A printer driver should not be forced to implement scan() and fax() just because they live on the same interface.</p></div>
+<div><b>D · Dependency inversion</b><p>High-level policy (business rules) should not depend on low-level details (a specific database or API). Both should depend on an abstraction that the policy owns.</p></div>
+</div>
+<p>Dependency inversion is the one with the biggest effect on architecture. The checkout rules say "save this order"; they define an <code>OrderRepository</code> interface with <code>save</code> and <code>find</code>. A SQL adapter, a document-store adapter and an in-memory fake for tests each implement it. The source-code arrows now point <em>toward</em> the business logic, so you can swap databases or test without one. Supplying the right implementation from outside is called <em>dependency injection</em>.</p>
+<p class="tip"><b>Directing an agent:</b> say "business logic must not import the database driver or HTTP framework; define a port interface in the domain and put the implementation in an adapter". Then check the imports at the top of the domain files.</p>
+</div>
+<div class="demo" data-demo="dip"></div>
+</div>
+
+<div class="concept wide" data-topic="des-heuristics">
+<div>
+<h3>Rules of thumb and when to break them</h3>
+<p>Design heuristics compress years of pain into a short phrase. They are useful exactly until you follow one blindly. A senior engineer knows each rule's purpose, so they can tell when the purpose does not apply.</p>
+<div class="grid">
+<div class="card"><div class="k">DRY</div><h4>Don't repeat yourself</h4><p>Every piece of <em>knowledge</em> should live in one place. It is about rules and facts, not identical-looking text.</p><p class="g">Breaks when: two snippets look alike but change for different reasons.</p></div>
+<div class="card"><div class="k">YAGNI</div><h4>You aren't gonna need it</h4><p>Don't build plugin systems, config options or generality for futures nobody has asked for. Speculative code still has to be read, tested and maintained.</p><p class="g">Breaks when: the decision is expensive to reverse later, such as a public API or data format.</p></div>
+<div class="card"><div class="k">KISS</div><h4>Keep it simple</h4><p>Choose the most boring solution that works. Simple means few concepts, not few lines.</p><p class="g">Breaks when: "simple" is used as an excuse to skip validation, security or error handling.</p></div>
+<div class="card"><div class="k">Rule of three</div><h4>Abstract on the third copy</h4><p>Once is fine, twice is a coincidence, three times shows the real pattern. Wait for three examples before extracting a shared abstraction.</p><p class="g">Breaks when: the duplicated thing is a business rule that must always agree.</p></div>
+<div class="card"><div class="k">Composition</div><h4>Prefer composition over inheritance</h4><p>Build behaviour by combining small objects rather than deep class trees. Inheritance locks you into one taxonomy forever.</p><p class="g">Breaks when: there is a true, stable "is a" relationship with shared behaviour.</p></div>
+<div class="card"><div class="k">Demeter</div><h4>Law of Demeter</h4><p>Talk to your friends, not to strangers: <code>order.shippingCity()</code>, not <code>order.getCustomer().getAddress().getCity()</code>. Long chains couple you to the whole object graph.</p><p class="g">Breaks when: navigating plain data structures or fluent builders.</p></div>
+<div class="card"><div class="k">Wrong abstraction</div><h4>Duplication beats the wrong abstraction</h4><p>A shared helper that grows flags for every caller is worse than copies. Inline it back and let each caller own its version.</p><p class="g">Signal: boolean parameters that each serve one caller.</p></div>
+<div class="card"><div class="k">Optimization</div><h4>Premature optimization</h4><p>Don't trade clarity for speed you haven't measured. Most time is spent in a few hot spots, and you rarely guess them right.</p><p class="g">Breaks when: you have measured, or the choice is architectural (data model, number of network calls).</p></div>
+</div>
+</div>
+<div class="demo" data-demo="heuristics"></div>
+</div>
+
+<div class="concept flip" data-topic="des-models">
+<div>
+<h3>Models and diagrams as thinking tools</h3>
+<p>A diagram is a cheap model of a design: you can find the flaw on a whiteboard in five minutes instead of in code after five days. UML (the Unified Modeling Language) defines many diagram types, but in practice three or four do almost all the work, and a rough sketch that people discuss beats a perfect spec nobody reads.</p>
+<div class="kv">
+<div><b>Class diagram</b><p>The nouns and their relationships: what holds what, what depends on what. Good for domain models and spotting cycles.</p></div>
+<div><b>Sequence diagram</b><p>Who calls whom, in what order, over time. The best tool for finding slow chains, missing error paths and calls that should be asynchronous.</p></div>
+<div><b>State and activity diagrams</b><p>State diagrams show the lifecycle of one thing (an order, a ticket); activity diagrams show a workflow with branches and parallel steps.</p></div>
+</div>
+<p>Treat diagrams as disposable thinking aids. Sketch to decide, keep the few that explain the system to newcomers, and let the rest go. A diagram that has drifted from the code is worse than none.</p>
+<p class="tip"><b>Directing an agent:</b> agents are good at diagrams as text. Ask for "a Mermaid sequence diagram of the checkout request, including the failure path when payment is declined" before asking for code. Reviewing ten lines of diagram is much faster than reviewing four hundred lines of code.</p>
+</div>
+<div class="demo" data-demo="sequence"></div>
+</div>
+
+<div class="concept" data-topic="des-errors">
+<div>
+<h3>Errors, contracts and defensive design</h3>
+<p><em>Design by contract</em> treats every function as a deal. The caller promises the <em>preconditions</em> (amount is positive, account exists). The function promises the <em>postconditions</em> (balance went down by exactly that amount). An <em>invariant</em> is a promise that is always true between operations (balance never below zero). Writing these down, even as comments or assertions, turns vague expectations into checkable rules.</p>
+<p>When a contract is broken, you choose a stance. <em>Fail fast</em>: stop immediately with a clear error, close to the cause, so bad data never spreads. <em>Fail safe</em>: when stopping is dangerous, fall back to the least harmful state (a door lock that stays locked, a feature that turns itself off). What you must never do is fail <em>silently</em>: quietly "fixing" bad input so the wrong answer travels on.</p>
+<div class="kv">
+<div><b>Validate at the boundaries</b><p>Check everything that enters from outside (users, other services, files) once, at the edge, and turn it into trusted types. Inside the core you can then rely on the contract instead of re-checking everywhere.</p></div>
+<div><b>Exceptions or result values</b><p>Exceptions suit truly unexpected failures. For expected outcomes ("card declined", "not found"), returning a result value forces the caller to handle both cases and makes the failure part of the interface.</p></div>
+<div><b>Idempotent operations</b><p>An operation is idempotent if doing it twice has the same effect as once. Networks retry, users double-click; an idempotency key turns "charge twice" into "charge once". Part 7 goes deeper.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> ask the agent to list each public function's preconditions, postconditions and failure modes before writing it, and to say which failures are exceptions and which are returned values. Reject code that catches an error and carries on with a default nobody chose.</p>
+</div>
+<div class="demo" data-demo="contract"></div>
+</div>
+
+</div></section>

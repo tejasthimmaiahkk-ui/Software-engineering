@@ -1,0 +1,92 @@
+<section class="part" id="craft" data-nav="Craft"><div class="wrap">
+<div class="part-head">
+<div><div class="num">Part 1</div><h2>What software engineering is</h2></div>
+<div><p>Programming is getting a computer to do something. Software engineering is keeping that something useful while the world, the team and the requirements keep changing around it. This part is about the mindset: time, scale, trade-offs and the lifecycles teams use to stay in control.</p><p class="src">From <b>Software Engineering at Google</b> (ch. 1 to 7), <b>SWEBOK v4</b> (Software Engineering Process, Professional Practice, Economics) and <b>Software Engineering: A Modern Approach</b> by Marco Tulio Valente (ch. 1 and 2)</p></div>
+</div>
+
+<div class="concept" data-topic="craft-time">
+<div>
+<h3>Programming integrated over time</h3>
+<p>The Google book puts it in one line: software engineering is <em>programming integrated over time</em>. A script you run once this afternoon and a payments service that must work for ten years can contain the same lines of code, but they are completely different jobs.</p>
+<p>What changes with time is everything around the code. Libraries release new versions, the operating system moves on, a security hole is found in a dependency, the person who wrote it leaves, the business asks for something new. Code that lives long enough will have to absorb all of that.</p>
+<p>The second axis is <em>people</em>. One person can keep a design in their head. Ten people need written decisions, shared conventions and review. A thousand people need automation, because nobody can read every change.</p>
+<div class="kv">
+<div><b>Sustainability</b><p>Your code is sustainable if, for its whole expected life, you can change anything you need to change, safely. Not that you will, but that you could.</p></div>
+<div><b>Scale</b><p>Ask of every practice: does its cost grow slower than the codebase and the team? If a task gets harder as the company grows (manual releases, hand-run migrations), it will eventually stop the company.</p></div>
+<div><b>Match the effort to the lifespan</b><p>A throwaway prototype with full test coverage is waste. A ten-year system without tests is a trap. The skill is judging which one you are building.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> tell the agent how long the code will live and who will maintain it. "Prototype for a demo on Friday" and "core module our team will own for years" should produce very different amounts of tests, docs and structure.</p>
+</div>
+<div class="demo" data-demo="lifespan"></div>
+</div>
+
+<div class="concept flip" data-topic="craft-hyrum">
+<div>
+<h3>Hyrum's Law</h3>
+<p>Named after Hyrum Wright at Google: <em>with a sufficient number of users of an API, it does not matter what you promise in the contract; all observable behaviours of your system will be depended on by somebody.</em></p>
+<p>You document "returns a list of contacts". You never promised the list is sorted, but it happens to be, so somebody's screen relies on it. You never promised the error message text, but someone parses it. You make the endpoint faster and a client with a race condition starts failing. None of them did anything officially wrong, and you still broke them.</p>
+<div class="kv">
+<div><b>Contract versus reality</b><p>The documented interface is what you intend. The real interface is everything a user can observe: ordering, timing, error text, field order, even bugs.</p></div>
+<div><b>Defences</b><p>Deliberately randomise what you don't promise (Go randomises map iteration order for this reason), keep outputs minimal, version your APIs, and run the tests of your biggest users before you ship.</p></div>
+<div><b>Churn is a cost</b><p>Every change to a widely used thing has a hidden bill paid by its users. That is why mature teams batch breaking changes and announce them well ahead.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> when an agent "just refactors" a shared function, ask it to list behaviour that changed even if the signature didn't: ordering, defaults, error types, timing, logging. Those are the breaks Hyrum's Law predicts.</p>
+</div>
+<div class="demo" data-demo="hyrum"></div>
+</div>
+
+<div class="concept" data-topic="craft-tradeoffs">
+<div>
+<h3>Trade-offs and the cost of change</h3>
+<p>Senior engineers rarely ask "what is the best way?". They ask "what does each option cost, what does it buy, and what evidence do we have?". The Google book stresses decisions based on data where you can get it, and a clear owner who decides when you can't.</p>
+<p>One of the most useful patterns in that thinking: <em>a problem costs more to fix the later you find it</em>. A misunderstood requirement caught in a conversation costs a sentence. The same misunderstanding found in production costs code, data repair, support tickets and trust.</p>
+<p>The exact multiples vary wildly between studies and teams, and some old figures are disputed. The shape is what matters, and it is why teams try to <em>shift left</em>: move checks earlier, to where problems are cheap.</p>
+<div class="kv">
+<div><b>Shift left</b><p>Catch problems at the earliest step that can see them: clarify requirements, review designs, run static analysis and tests before merge, not after release.</p></div>
+<div><b>Reversible versus irreversible</b><p>Spend your care on decisions that are expensive to undo (data formats, public APIs, choice of database). Decide cheap, reversible ones quickly.</p></div>
+<div><b>Evidence</b><p>A trade-off you can measure (latency, error rate, build time) beats one you can only argue about. If you can't measure it, write down your reasoning so you can revisit it.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> before letting an agent write code, have it restate the requirement and list its assumptions. Fixing a wrong assumption in that list is the cheapest bug fix you will ever make.</p>
+</div>
+<div class="demo" data-demo="costchange"></div>
+</div>
+
+<div class="concept wide" data-topic="craft-process">
+<div>
+<h3>Process models: waterfall, iterative, agile</h3>
+<p>A process model is a team's answer to one question: <em>how do we turn an idea into running software without losing control?</em> They differ mostly in how often you get real feedback.</p>
+<div class="steps">
+<div><b>Waterfall</b>Requirements, then design, then build, then test, then release, each phase finished before the next. Predictable on paper; works when requirements are truly stable and well understood (some regulated or hardware-bound work). Risky when they are not, because users see nothing until the end.</div>
+<div><b>Iterative and spiral</b>Repeat a smaller loop several times, each one adding features and tackling the biggest risk first (the spiral model makes risk analysis explicit). Feedback every few months instead of once.</div>
+<div><b>Agile</b>The 2001 Agile Manifesto values individuals and interactions over processes and tools, working software over comprehensive documentation, customer collaboration over contract negotiation, and responding to change over following a plan. The items on the right still matter; the left matters more.</div>
+<div><b>Continuous delivery</b>The far end of the same idea: small changes released as soon as they pass automated checks, sometimes many times a day. Feedback in hours.</div>
+</div>
+<div class="grid">
+<div class="card"><div class="k">Agile method</div><h4>Extreme Programming (XP)</h4><p>Engineering practices taken to the extreme: test-driven development, pair programming, continuous integration, small releases, simple design, refactoring, collective code ownership, a sustainable pace.</p><div class="g">Best for: teams who want strong technical discipline.</div></div>
+<div class="card"><div class="k">Agile framework</div><h4>Scrum</h4><p>Fixed-length sprints (often two weeks), a product owner who orders the backlog, a Scrum master who removes obstacles, and a ritual of planning, daily stand-up, review and retrospective.</p><div class="g">Best for: product teams needing a regular rhythm.</div></div>
+<div class="card"><div class="k">Flow method</div><h4>Kanban</h4><p>No sprints. Work flows across a board (to do, doing, done) with a limit on how much can be in progress at once. Focus is on finishing, not starting.</p><div class="g">Best for: support, ops and teams with unpredictable incoming work.</div></div>
+</div>
+<p>Part 14 goes deeper into how teams run these day to day. The thing to take from here: the shorter the loop between building and learning, the less work you throw away when you find out you were wrong.</p>
+<p class="tip"><b>Directing an agent:</b> agents make code cheap, which makes the waterfall trap worse, not better: you can now build the wrong thing very fast. Keep slices small and get each one in front of a real user before asking for the next.</p>
+</div>
+<div class="demo" data-demo="process"></div>
+</div>
+
+<div class="concept" data-topic="craft-practice">
+<div>
+<h3>The professional engineer</h3>
+<p>SWEBOK lists professional practice as a knowledge area of its own, and for good reason. Software runs hospitals, banks and elections. The engineer's job includes the consequences, not just the code.</p>
+<div class="grid">
+<div class="card"><div class="k">Ethics</div><h4>Responsibility</h4><p>Codes like the ACM/IEEE Software Engineering Code of Ethics ask you to act in the public interest, be honest about what software can and cannot do, and refuse to ship work you know is unsafe.</p></div>
+<div class="card"><div class="k">Equity</div><h4>Build for everyone</h4><p>The Google book's chapter on equity: teams that don't look like their users miss what their users need. Test with diverse people and data, and check who your defaults exclude.</p></div>
+<div class="card"><div class="k">Accessibility</div><h4>Usable by all</h4><p>Screen readers, keyboard-only use, colour contrast, captions. Guidelines like WCAG are a baseline, and in many countries a legal requirement.</p></div>
+<div class="card"><div class="k">Privacy</div><h4>Collect less</h4><p>Only gather data you need, say why, protect it, and delete it when done. Laws such as the GDPR and India's DPDP Act make this an obligation, not a courtesy.</p></div>
+<div class="card"><div class="k">Licensing</div><h4>Other people's code</h4><p>Open source is free to use under conditions. Knowing what a licence asks of you is part of using a dependency responsibly.</p></div>
+<div class="card"><div class="k">Communication</div><h4>Writing is engineering</h4><p>Design docs, code review comments, incident reports, clear commit messages. At senior level, more of your impact travels through writing than through code.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> agents copy patterns from everywhere. Ask where a large pasted-in block came from and what licence it carries, and have it run a licence scanner on new dependencies.</p>
+</div>
+<div class="demo" data-demo="licenses"></div>
+</div>
+
+</div></section>

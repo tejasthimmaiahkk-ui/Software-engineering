@@ -1,0 +1,66 @@
+<section class="part" id="method" data-nav="System design"><div class="wrap">
+<div class="part-head">
+<div><div class="num">Part 16</div><h2>Designing a system, step by step</h2></div>
+<div><p>This part pulls the whole site together. Faced with "design a ticketing site" or "build us a chat app", a senior engineer doesn't start drawing boxes. They follow a repeatable method, check the result against hard questions, and know the classic designs well enough to borrow from them.</p><p class="src">Drawing on every part of this site, plus <b>Software Engineering at Google</b>, <b>Site Reliability Engineering</b>, <b>Microsoft Cloud Design Patterns</b> and <b>SWEBOK v4</b></p></div>
+</div>
+
+<div class="concept wide" data-topic="sd-method">
+<div>
+<h3>A repeatable method</h3>
+<p>Good designs come from asking the right questions in the right order. The order matters because each step narrows the next: you can't pick a database before you know the access patterns, and you can't know those before you know what users do. Interviews for senior roles test this method, and real design docs follow it too.</p>
+<div class="steps">
+<div><b>1 · Clarify</b>Users, core use cases, what's out of scope, which qualities matter most.</div>
+<div><b>2 · Estimate</b>Users, requests per second at peak, data size, read to write ratio.</div>
+<div><b>3 · API</b>The main operations, inputs and outputs, which must be idempotent.</div>
+<div><b>4 · Data</b>Entities, access patterns, consistency needs, the store for each.</div>
+<div><b>5 · High level</b>Boxes and arrows; walk one request from end to end.</div>
+<div><b>6 · Deep dive</b>The hardest, riskiest or busiest part, in detail.</div>
+<div><b>7 · Break it</b>Bottlenecks, single points of failure, what fails at 10x.</div>
+<div><b>8 · Trade-offs</b>What you gave up and why, what to build first, what to watch.</div>
+</div>
+<p>The same eight steps are how you brief an AI agent on a new system. An agent asked to "build a ticketing site" will produce something for every step anyway; the only question is whether those answers are your decisions or its guesses. Walk the steps yourself, write the answers down, and hand the agent a design to build rather than a wish to interpret.</p>
+<p class="tip"><b>Directing an agent:</b> ask for the design before the code: "Before writing anything, give me requirements, estimates, API, data model, a diagram, the riskiest part and what breaks first. Wait for my approval." Then review it with the checklist at the end of this part.</p>
+</div>
+<div class="demo" data-demo="method"></div>
+</div>
+
+<div class="concept" data-topic="sd-bottleneck">
+<div>
+<h3>Finding what breaks first</h3>
+<p>Step 7 is where designs earn their keep. Every system has one component that saturates first as traffic grows: the <em>bottleneck</em>. Fix it and the bottleneck moves somewhere else. The skill is to predict the order, fix only what the next order of magnitude needs, and stop.</p>
+<p>The second question is what happens when a component dies. A <em>single point of failure</em> (SPOF) is anything whose loss takes the whole system down: one load balancer, one database with no standby, one external provider with no fallback. Some SPOFs are worth removing; some are cheaper to accept and recover from quickly.</p>
+<div class="kv">
+<div><b>Usual order of pain</b><p>Stateless app servers are easy to multiply, so they rarely stay the bottleneck. The database, slow external calls inside requests, and hot keys usually are.</p></div>
+<div><b>Move work off the request path</b><p>If a user doesn't need to wait for it (emails, thumbnails, analytics), put it on a queue. The request stays fast even when the downstream service is slow.</p></div>
+<div><b>External limits are real limits</b><p>A payment provider or email service has its own rate limit. You can't scale it by adding servers; you negotiate quotas, batch, or queue.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> after any design, ask "List each component, what happens if it fails, and the load at which it saturates. Which one breaks first at 10x and at 100x?" A vague answer means the design isn't finished.</p>
+</div>
+<div class="demo" data-demo="method-bottleneck"></div>
+</div>
+
+<div class="concept wide" data-topic="sd-cases">
+<div>
+<h3>Worked designs</h3>
+<p>A handful of classic systems contain most of the ideas you'll reuse. A URL shortener is about ID generation and caching a read-heavy workload. Chat is about persistent connections and ordering. A news feed is the classic choice between doing work when someone posts (<em>fan-out on write</em>) or when someone reads (<em>fan-out on read</em>), and what to do about celebrities with millions of followers. Ride-hailing is about fast-changing location data and matching. Payments is about never doing anything twice and proving where every rupee went.</p>
+<p>For each design below: the requirements, rough numbers, the shape of the system, the three decisions that matter most with their trade-offs, and what breaks first at ten times the load. The numbers are illustrative assumptions, not facts about any real company. Tap a box in the diagram to see its job.</p>
+<p class="tip"><b>Directing an agent:</b> when you ask an agent to build something similar, name the pattern and the decision: "Use fan-out on write for normal users, pull celebrity posts at read time, store only post ids in the feed cache." Precise vocabulary gets precise designs.</p>
+</div>
+<div class="demo" data-demo="cases"></div>
+</div>
+
+<div class="concept wide" data-topic="sd-review">
+<div>
+<h3>The architecture review: questions a senior asks</h3>
+<p>Reviewing a design is a skill you'll use more than designing from scratch, especially now that an AI agent can produce a plausible design in seconds. Plausible is the danger: AI-generated designs tend to look complete on the happy path and quietly skip failure modes, cost, operations and the team that has to run it. A checklist catches what a good feeling misses.</p>
+<div class="kv">
+<div><b>Ask, don't tell</b><p>Good reviewers ask questions that make gaps visible ("what happens when the cache is cold?") rather than rewriting the design. The author learns, and often already has an answer.</p></div>
+<div><b>Proportionate depth</b><p>A weekend prototype needs three questions; a payments system needs all of them twice. Match the review to the cost of being wrong.</p></div>
+<div><b>Write it down</b><p>Decisions and the alternatives you rejected go in a design doc or architecture decision record, so the next person (or agent) knows why.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> paste the gaps this scorecard finds back to the agent as questions: "Answer each of these for your design, and update the diagram where the answer changes it."</p>
+</div>
+<div class="demo" data-demo="review"></div>
+</div>
+
+</div></section>

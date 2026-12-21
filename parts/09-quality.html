@@ -1,0 +1,103 @@
+<section class="part" id="quality" data-nav="Testing"><div class="wrap">
+<div class="part-head">
+<div><div class="num">Part 9</div><h2>Testing and quality: the confidence to change</h2></div>
+<div><p>Tests are not paperwork you do after the real work. They are what lets a team, or an AI agent, change a large codebase on a Tuesday afternoon without breaking something nobody remembers. This part is about building that confidence cheaply: which tests to write, how to fake the world around them, how review and tools catch what tests miss, and how to keep a codebase from slowly hardening into something nobody dares touch.</p><p class="src">From <b>Software Engineering at Google</b> (chapters 8, 9, 11 to 14 and 20), <b>SWEBOK v4</b> (Software Testing, Software Quality, Software Maintenance) and <b>Valente, Software Engineering: A Modern Approach</b> (chapters 8 and 9)</p></div>
+</div>
+
+<div class="concept" data-topic="qa-why">
+<div>
+<h3>What testing is for</h3>
+<p>The real product of a test suite is <em>confidence to change</em>. A codebase without tests still works today; it just becomes scarier to touch every month, until every change needs a week of manual checking and a prayer. Good tests make change cheap, and cheap change is what lets software keep up with the world.</p>
+<p>Be precise about words. A person makes a <b>mistake</b>, which leaves a <b>fault</b> (a defect, a bug) in the code. The fault can sit quietly for years. Only when some input reaches it does it cause a <b>failure</b>: behaviour you can actually see is wrong. Tests hunt for failures; debugging then works back to the fault. That is why a famous line from Dijkstra still holds: testing can show the presence of bugs, never their absence. A green suite means "we did not find a failure with these inputs", nothing more.</p>
+<p>Every test needs an <b>oracle</b>: some way to know what the right answer is. Usually that is the expected value written in the test, which came from the spec. If nobody knows what correct looks like, the test can only check "it didn't crash", which is a very weak oracle.</p>
+<div class="kv">
+<div><b>Tests are documentation</b><p>A well-named test ("refund is rejected after 30 days") is a spec that cannot go out of date, because it fails the moment it stops being true.</p></div>
+<div><b>The Beyoncé rule</b><p>Google's phrasing: "if you liked it, you should have put a test on it." If a platform team's change breaks your behaviour and you had no test for it, the breakage is on you.</p></div>
+<div><b>Quality is more than bugs</b><p>Testing also checks performance, security, accessibility and usability. Functional correctness is just the most common target.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> ask for the tests to be written from the requirement, ideally before the code, and read the assertions rather than trusting the green tick. A test written from the same misunderstanding as the code will cheerfully confirm the bug.</p>
+</div>
+<div class="demo" data-demo="quality-oracle"></div>
+</div>
+
+<div class="concept flip" data-topic="qa-pyramid">
+<div>
+<h3>The test pyramid and test sizes</h3>
+<p>Tests trade <b>speed</b> against <b>fidelity</b> (how close they are to the real thing). A <b>unit test</b> checks one small piece in isolation: milliseconds, deterministic, pinpoints the cause, but proves nothing about how pieces fit together. An <b>integration test</b> checks that a few real pieces cooperate, say your code and a real database. An <b>end-to-end (E2E) test</b> drives the whole system like a user would, through a browser or the public API: the most realistic, but slow, fragile, and when it fails it rarely tells you why.</p>
+<p>The classic advice is a <b>pyramid</b>: many unit tests at the base, fewer integration tests, a thin layer of E2E tests on top. Google's rule of thumb is roughly 80% unit, 15% integration, 5% end-to-end. The opposite shape, the <b>ice-cream cone</b>, is mostly slow E2E and manual tests with few unit tests; it happens when nobody designed the code for testability, and it makes the build slow and flaky.</p>
+<p>Google also separates <b>size</b> from scope. A <em>small</em> test runs in one process with no network, disk or sleeping. A <em>medium</em> test may use several processes on one machine (a local database is fine). A <em>large</em> test may span machines. Size limits what can go wrong; the smaller the test, the less it can flake.</p>
+<div class="kv">
+<div><b>The testing trophy</b><p>An alternative shape popular in web front ends: static analysis at the base, then a few unit tests, a fat middle of integration tests, a small top of E2E. It argues that integration tests give the best confidence per minute when units are thin glue.</p></div>
+<div><b>What fits where</b><p>Pure logic (pricing rules, parsing) belongs in unit tests. Database queries and API contracts belong in integration tests. A handful of money-making user journeys (sign up, pay) deserve E2E tests.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> say which layer you want. "Add a unit test for the discount rule and one integration test that hits the real database" gets a far better suite than "add tests", which often produces brittle E2E scripts or tests that only exercise mocks.</p>
+</div>
+<div class="demo" data-demo="pyramid"></div>
+</div>
+
+<div class="concept" data-topic="qa-doubles">
+<div>
+<h3>Test doubles and testability</h3>
+<p>Your code talks to things you don't want in a fast test: a payment gateway, an email service, the clock. A <b>test double</b> stands in for them. There are four kinds worth knowing:</p>
+<div class="kv">
+<div><b>Fake</b><p>A lightweight working implementation, like an in-memory database or a payment service that keeps charges in a list. Behaves realistically, runs in microseconds.</p></div>
+<div><b>Stub</b><p>Returns canned answers ("charge succeeds") and does nothing else. Fine for steering a test down one path.</p></div>
+<div><b>Mock</b><p>Pre-programmed with expectations ("charge must be called once with 499") and fails the test if the calls differ. Tests interactions, not results.</p></div>
+<div><b>Spy</b><p>Records how it was called so the test can inspect the calls afterwards, usually wrapping a real or fake object.</p></div>
+</div>
+<p>Google's advice, earned the hard way: <b>prefer the real implementation</b> when it is fast and deterministic, <b>then a fake</b>, and use mocks sparingly. Over-mocked tests check that the code calls things in a particular order, so they break whenever someone refactors, even when behaviour is unchanged, and they keep passing when the real dependency changes underneath. Test <b>state</b> (what happened) over <b>interactions</b> (which methods were called), except where the interaction is the point, like "charge the card exactly once".</p>
+<p>Doubles only work if code is <b>testable</b>: dependencies are passed in (<b>dependency injection</b>) rather than created inside, and side effects sit at the edges. <b>TDD</b> (test-driven development) bakes this in with a short loop: write a failing test (red), write the simplest code that passes (green), then clean up (refactor). Two powerful extras: <b>property-based testing</b> generates hundreds of random inputs and checks a rule that must always hold ("sorting twice equals sorting once"), and <b>mutation testing</b> deliberately plants small bugs to see whether your tests notice.</p>
+<p class="tip"><b>Directing an agent:</b> agents love mocks because they make tests pass quickly. Ask for fakes for owned services, real implementations where fast, and a mock only where you can name the interaction that matters. Reject tests whose assertions just repeat the implementation's calls.</p>
+</div>
+<div class="demo" data-demo="doubles"></div>
+</div>
+
+<div class="concept flip" data-topic="qa-flaky">
+<div>
+<h3>Flaky tests and coverage myths</h3>
+<p>A <b>flaky test</b> passes and fails on the same code. One flaky test is an annoyance. Thousands of slightly flaky tests are a crisis, because the chance that <em>every</em> test passes is the product of each one passing. With 5,000 tests that each flake once in 10,000 runs, a perfectly good change fails CI about four times in ten. People then learn to hit "rerun" without reading, and real failures slip through.</p>
+<p>The usual causes: <b>time</b> (sleeps, timeouts, "today" changing at midnight), <b>order</b> (one test leaves data that another depends on), <b>concurrency</b> (races between threads), and <b>the network or shared environments</b>. The fixes: control the clock, isolate test data, await conditions instead of sleeping, keep tests small. Teams also <b>quarantine</b> known flaky tests (run them, but don't let them block merges) and track them like bugs, with an owner and a deadline.</p>
+<p><b>Code coverage</b> measures which lines or branches ran during the tests. It says nothing about whether anything was <em>checked</em>. A test that calls every function and asserts nothing scores 100%. Coverage is useful for finding code that no test touches at all; as a target it gets gamed. Mutation testing is the honest version: it asks "if this line were wrong, would any test fail?"</p>
+<div class="kv">
+<div><b>Retries are a painkiller</b><p>Automatic retries hide flakiness from developers, but also hide real intermittent bugs, such as a race that will bite customers. Retry, but log and fix.</p></div>
+<div><b>Coverage targets</b><p>A floor (say, new code should be mostly covered) is reasonable. A hard 100% target buys tests of getters and nothing else.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> when a test is flaky, ask the agent to find the source of non-determinism (time, order, concurrency, network) and remove it, not to add a sleep or a retry. And ask for coverage reports to be read alongside the assertions, not as a score.</p>
+</div>
+<div class="demo" data-demo="flaky"></div>
+</div>
+
+<div class="concept" data-topic="qa-review">
+<div>
+<h3>Code review and static analysis</h3>
+<p>At Google, every change is reviewed before it lands. Review catches bugs, but that is not its main value. It keeps code <b>readable</b> to someone other than the author, <b>spreads knowledge</b> so no module has a single person who understands it, keeps the codebase <b>consistent</b>, and leaves a record of why a change was made. A reviewer asks: is this correct, is it the right change at all, will the next person understand it, and is it tested?</p>
+<p>The biggest lever is <b>size</b>. A 50-line change gets a careful read. A 2,000-line change gets a skim and an "LGTM" ("looks good to me"), because attention runs out. Keep changes small and single-purpose, and write a description that says what and why.</p>
+<p>Humans should not spend review time on things a machine can check. <b>Formatters</b> settle layout, <b>linters</b> flag suspicious patterns, <b>type checkers</b> catch whole classes of mistakes, and <b>static analysis</b> finds null dereferences, resource leaks and injection risks without running the code. Google's lesson: analysis findings must be shown inside the review, be actionable, and have very few false positives, or developers learn to ignore them. A <b>style guide</b> is most valuable where it is enforced automatically.</p>
+<div class="kv">
+<div><b>Reviewing AI-written code</b><p>It looks fluent, which lowers your guard. Check for invented APIs and options, swallowed errors, changes outside the task, new dependencies, hard-coded secrets, tests that mirror the code, and missing edge cases such as empty input, time zones and concurrency.</p></div>
+<div><b>Who must approve</b><p>Typically a peer for correctness, a code owner for the area touched, and automated checks for style and safety. All three, every time.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> ask it to split work into small, reviewable changes, each with a summary of what changed and why and how it was tested. If you can't explain a line of an AI-written diff, you are not ready to approve it.</p>
+</div>
+<div class="demo" data-demo="quality-review"></div>
+</div>
+
+<div class="concept flip" data-topic="qa-debt">
+<div>
+<h3>Technical debt and refactoring</h3>
+<p>Ward Cunningham's metaphor: taking a shortcut is like taking a loan. You ship sooner (the principal), but every later change in that area costs extra effort (the <b>interest</b>) until you pay it back by cleaning up. Debt is not always bad: a <b>deliberate, prudent</b> shortcut to hit a launch, written down and repaid, is a sound business decision. The dangerous kind is <b>accidental</b> debt nobody knows they took on, and <b>reckless</b> debt ("no time for design").</p>
+<p>You spot debt through <b>code smells</b>, surface signs that something deeper is off:</p>
+<div class="kv">
+<div><b>Long method, god class</b><p>One function or class doing everything. Hard to test, every change touches it.</p></div>
+<div><b>Duplicated code</b><p>The same logic in several places, so a fix applied to one copy leaves the others broken.</p></div>
+<div><b>Feature envy</b><p>A method more interested in another class's data than its own; it probably lives in the wrong place.</p></div>
+<div><b>Shotgun surgery</b><p>One small change forces edits in many files: a concept is smeared across the codebase.</p></div>
+</div>
+<p><b>Refactoring</b> is changing the structure of code without changing its behaviour, in small steps, with tests proving nothing broke after each step. Without tests it is just editing and hoping. Michael Feathers defines <b>legacy code</b> as code without tests; the way in is to add tests around the part you need to change first.</p>
+<p>SWEBOK sorts maintenance into four kinds: <b>corrective</b> (fixing faults), <b>adaptive</b> (keeping up with a changing environment, like a new OS or API version), <b>perfective</b> (improving performance or maintainability) and <b>preventive</b> (fixing latent problems before they bite). Most lifetime cost of software is maintenance, not first delivery.</p>
+<p class="tip"><b>Directing an agent:</b> agents are excellent refactoring partners if tests exist. Ask for a behaviour-preserving refactor in small commits, with the test suite run after each. Ask it to list shortcuts it took, so debt is recorded rather than hidden.</p>
+</div>
+<div class="demo" data-demo="debt"></div>
+</div>
+
+</div></section>

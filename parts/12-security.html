@@ -1,0 +1,123 @@
+<section class="part" id="security" data-nav="Security"><div class="wrap">
+<div class="part-head">
+<div><div class="num">Part 12</div><h2>Security: designing for adversaries</h2></div>
+<div><p>Bugs happen by accident. Attacks happen on purpose, by people who look for the one door you forgot to lock. Security means thinking like them early, while design choices are still cheap, and building layers so that one mistake is not a disaster.</p><p class="src">From <b>Building Secure and Reliable Systems</b> (Google), <b>SWEBOK v4</b> (Software Security) and the <b>OWASP Top 10</b> (2021 edition)</p></div>
+</div>
+
+<div class="concept" data-topic="sec-mindset">
+<div>
+<h3>Thinking like an attacker</h3>
+<p>Security protects three things, often called the <b>CIA triad</b>: <b>confidentiality</b> (only the right people can read data), <b>integrity</b> (data and code are not changed without permission) and <b>availability</b> (the system works when it is needed). Every attack goes after at least one of them.</p>
+<p>Attackers vary: people running ready-made scripts for fun, criminals after money or data to ransom, competitors, insiders with legitimate access, and well-funded state groups. Most systems must resist the first two, and should assume that a stolen laptop or a careless insider will happen eventually.</p>
+<div class="kv">
+<div><b>Attack surface</b><p>Every input, endpoint, open port, dependency and person with access. Fewer exposed features means fewer doors. Delete unused endpoints, accounts and keys.</p></div>
+<div><b>Defense in depth</b><p>Several independent layers, so one failure is not fatal. A bug in input validation should not also mean access to every customer's data.</p></div>
+<div><b>Least privilege</b><p>Every person, service and token gets only the access it needs, only for as long as needed. A leaked key that can read one bucket is an incident; a leaked admin key is a catastrophe.</p></div>
+<div><b>Zero trust</b><p>Being inside the network proves nothing. Every request is authenticated and authorized, whether it comes from the internet or from the next server over.</p></div>
+</div>
+<p>Security and reliability overlap: both care about failure, both need understandable systems, careful changes and good logs. They also pull apart: reliability likes many people able to fix things fast, security likes few people with access. Design for both from the start, because bolting either on later is expensive.</p>
+<p class="tip"><b>Directing an agent:</b> ask for secure defaults (deny by default, TLS on, debug off, no default passwords) and a list of every permission each service gets and why. Insecure options should be hard to reach, not merely documented.</p>
+</div>
+<div class="demo" data-demo="layers"></div>
+</div>
+
+<div class="concept flip" data-topic="sec-threat">
+<div>
+<h3>Threat modeling with STRIDE</h3>
+<p>Threat modeling is asking "what could go wrong?" about a design before it is built. Draw a data flow diagram: the components, the data flows between them, and the <b>trust boundaries</b> where data crosses from less trusted to more trusted (the user's phone to your API, your API to a third party). Most threats live on those boundaries.</p>
+<p>Then walk each component and flow through <b>STRIDE</b>, a checklist from Microsoft of six threat types, each the opposite of a property you want:</p>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Threat</th><th>Breaks</th><th>Example</th><th>Typical mitigation</th></tr></thead>
+<tbody>
+<tr><td data-l="Threat"><b>Spoofing</b></td><td data-l="Breaks">Authenticity</td><td data-l="Example">Logging in as someone else with a stolen password</td><td data-l="Mitigation">MFA, strong authentication</td></tr>
+<tr><td data-l="Threat"><b>Tampering</b></td><td data-l="Breaks">Integrity</td><td data-l="Example">Editing the price field in a request</td><td data-l="Mitigation">Server-side checks, signatures</td></tr>
+<tr><td data-l="Threat"><b>Repudiation</b></td><td data-l="Breaks">Accountability</td><td data-l="Example">"I never placed that order," and no proof either way</td><td data-l="Mitigation">Tamper-resistant audit logs</td></tr>
+<tr><td data-l="Threat"><b>Information disclosure</b></td><td data-l="Breaks">Confidentiality</td><td data-l="Example">An error page showing a stack trace with keys</td><td data-l="Mitigation">Encryption, least privilege, safe errors</td></tr>
+<tr><td data-l="Threat"><b>Denial of service</b></td><td data-l="Breaks">Availability</td><td data-l="Example">Flooding the login endpoint</td><td data-l="Mitigation">Rate limits, quotas, scaling</td></tr>
+<tr><td data-l="Threat"><b>Elevation of privilege</b></td><td data-l="Breaks">Authorization</td><td data-l="Example">A normal user reaching admin functions</td><td data-l="Mitigation">Authorization checks on every action</td></tr>
+</tbody></table></div>
+<p>No ceremony is needed. An hour at a whiteboard at design time, repeated when you add a new trust boundary (payments, file uploads, a new integration, an AI agent with tools), catches the expensive mistakes while they are still cheap to fix.</p>
+<p class="tip"><b>Directing an agent:</b> give it your architecture diagram and ask for a STRIDE table per trust boundary with likelihood, impact, and whether the mitigation is already in the design or missing. Turn each missing one into a task.</p>
+</div>
+<div class="demo" data-demo="stride"></div>
+</div>
+
+<div class="concept" data-topic="sec-auth">
+<div>
+<h3>Authentication and authorization</h3>
+<p><b>Authentication</b> (authN) answers "who are you?". <b>Authorization</b> (authZ) answers "are you allowed to do this?". Confusing the two causes the most common serious web vulnerability, <b>broken access control</b>, which tops the 2021 OWASP Top 10.</p>
+<div class="kv">
+<div><b>Passwords and MFA</b><p>Passwords leak and get reused. A second factor (an authenticator app, a passkey or a hardware key) stops most account takeovers. Passkeys also resist phishing, because they only work on the real site.</p></div>
+<div><b>Sessions vs tokens</b><p>A session cookie points to state kept on the server, so it is easy to revoke. A self-contained token such as a JWT carries signed claims any service can verify without a lookup, but it cannot easily be revoked before it expires. Keep such tokens short-lived and refresh them.</p></div>
+<div><b>OAuth 2.0 and OpenID Connect</b><p>OAuth lets a user give an app limited access to an API without handing over their password. OpenID Connect adds a standard ID token, so the same flow also tells the app who the user is. For apps, use the authorization code flow with PKCE.</p></div>
+<div><b>RBAC vs ABAC</b><p>Role-based access control gives permissions to roles (admin, editor, viewer). Attribute-based control decides with rules over attributes (owner is this user, region is EU). Most apps start with roles and add ownership checks.</p></div>
+</div>
+<p>The classic hole is <b>IDOR</b> (insecure direct object reference): the API checks that you are logged in, but not that order 124 is yours. Every request that touches a resource must check that this user may act on this specific object, on the server, every time.</p>
+<p class="tip"><b>Directing an agent:</b> ask it to keep authorization checks in one place (a policy layer or middleware), deny by default, and write tests where user A tries to read, edit and delete user B's objects. Never let it invent its own login protocol or crypto; use a well-known identity provider or library.</p>
+</div>
+<div class="demo" data-demo="oauth"></div>
+</div>
+
+<div class="concept flip" data-topic="sec-secrets">
+<div>
+<h3>Passwords, encryption and secrets</h3>
+<p><b>Hashing</b> is one-way: you can check a password against its hash, but not turn the hash back into the password. <b>Encryption</b> is two-way: with the key you get the data back. Store passwords hashed, never encrypted, so not even you can read them.</p>
+<p>Ordinary hashes like SHA-256 are built to be fast, which is exactly wrong for passwords: one graphics card can try billions of guesses a second. Password hashes such as <b>bcrypt</b>, <b>scrypt</b> and <b>Argon2</b> are deliberately slow (scrypt and Argon2 are also memory-hungry), with a work factor you can raise as hardware improves. Each password gets its own random <b>salt</b>, so identical passwords produce different hashes and precomputed tables become useless.</p>
+<div class="kv">
+<div><b>In transit</b><p>TLS everywhere, including between your own services. It stops eavesdropping and tampering on the network.</p></div>
+<div><b>At rest</b><p>Encrypt disks, databases and backups. This protects against stolen disks and leaked backup files, not against someone who can simply query your app.</p></div>
+<div><b>Key management</b><p>Keys live in a key management service (KMS) or hardware module, not next to the data. With envelope encryption, data keys are themselves encrypted by a master key that never leaves the KMS.</p></div>
+<div><b>Secrets</b><p>API keys, database passwords and tokens belong in a secrets manager, injected at runtime. Never commit them to Git (bots scan public repositories constantly), never paste them into prompts or logs, and rotate them regularly and immediately after a leak.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> ask which algorithm and settings store passwords (expect Argon2id or bcrypt from a standard library), where every secret comes from at runtime, and add a secret scanner to CI so a leaked key fails the build.</p>
+</div>
+<div class="demo" data-demo="hash"></div>
+</div>
+
+<div class="concept" data-topic="sec-owasp">
+<div>
+<h3>Common vulnerabilities</h3>
+<p>The <b>OWASP Top 10</b> is a periodically updated list of the most important web application risks. The 2021 edition, in plain words:</p>
+<div class="tbl"><table class="stack">
+<thead><tr><th>#</th><th>Risk</th><th>In one line</th></tr></thead>
+<tbody>
+<tr><td data-l="#">A01</td><td data-l="Risk"><b>Broken access control</b></td><td data-l="Meaning">Users act outside their permissions (IDOR, missing admin checks).</td></tr>
+<tr><td data-l="#">A02</td><td data-l="Risk"><b>Cryptographic failures</b></td><td data-l="Meaning">Sensitive data unencrypted, weak algorithms, poor key handling.</td></tr>
+<tr><td data-l="#">A03</td><td data-l="Risk"><b>Injection</b></td><td data-l="Meaning">Untrusted input runs as code: SQL, shell commands, cross-site scripting.</td></tr>
+<tr><td data-l="#">A04</td><td data-l="Risk"><b>Insecure design</b></td><td data-l="Meaning">The flaw is in the design, such as no limit on password-reset attempts.</td></tr>
+<tr><td data-l="#">A05</td><td data-l="Risk"><b>Security misconfiguration</b></td><td data-l="Meaning">Default passwords, public storage buckets, verbose errors, debug mode on.</td></tr>
+<tr><td data-l="#">A06</td><td data-l="Risk"><b>Vulnerable and outdated components</b></td><td data-l="Meaning">Known holes in libraries nobody updated.</td></tr>
+<tr><td data-l="#">A07</td><td data-l="Risk"><b>Identification and authentication failures</b></td><td data-l="Meaning">Weak passwords allowed, no MFA, broken session handling.</td></tr>
+<tr><td data-l="#">A08</td><td data-l="Risk"><b>Software and data integrity failures</b></td><td data-l="Meaning">Unsigned updates, untrusted pipelines, unsafe deserialization.</td></tr>
+<tr><td data-l="#">A09</td><td data-l="Risk"><b>Security logging and monitoring failures</b></td><td data-l="Meaning">Attacks happen and nobody notices for months.</td></tr>
+<tr><td data-l="#">A10</td><td data-l="Risk"><b>Server-side request forgery</b></td><td data-l="Meaning">Tricking your server into fetching internal addresses for the attacker.</td></tr>
+</tbody></table></div>
+<p>Injection has one root cause: code and data mixed in the same string. The cure is to keep them apart. <b>Parameterized queries</b> make the database treat input as a value, never as SQL. <b>Output encoding</b> (escaping for the context: HTML, attribute, URL, JavaScript) makes user text display as text instead of running as script, which is the defence against XSS. Input validation with allow-lists is a useful extra layer, not a replacement.</p>
+<div class="kv">
+<div><b>CSRF</b><p>Cross-site request forgery: a malicious site makes the victim's browser send a request to your site, cookies included. Defend with SameSite cookies and anti-CSRF tokens.</p></div>
+<div><b>SSRF</b><p>Your server fetches a URL the user supplied, and the attacker points it at internal services or the cloud metadata endpoint. Allow-list destinations and block internal addresses.</p></div>
+<div><b>Insecure deserialization</b><p>Turning untrusted bytes back into objects can run code in some formats. Accept plain data formats like JSON and validate them against a schema.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> rushed agents still build SQL from strings and render raw HTML. Ask for parameterized queries or an ORM, framework auto-escaping left on, and a static analysis (SAST) step in CI; review every raw query, <code>eval</code>, shell call and <code>innerHTML</code> it writes.</p>
+</div>
+<div class="demo" data-demo="sqli"></div>
+</div>
+
+<div class="concept wide" data-topic="sec-supply">
+<div>
+<h3>Supply chain, denial of service and secure delivery</h3>
+<p>Most of the code you ship, you didn't write. A typical app pulls in hundreds of open-source packages, most of them indirectly as <b>transitive dependencies</b>, and each one runs with your app's permissions. Attackers know this and target the supply chain: packages named almost like popular ones, hijacked maintainer accounts, poisoned build systems.</p>
+<div class="grid">
+<div class="card"><div class="k">Know what you ship</div><h4>Lockfiles and SBOMs</h4><p>A lockfile pins exact versions so every build uses the same code. An SBOM (software bill of materials) lists every component in a release, so when a new vulnerability is announced you can answer "are we affected?" in minutes.</p><div class="g">Commit the lockfile. Generate an SBOM for every release.</div></div>
+<div class="card"><div class="k">Stay current</div><h4>Patching cadence</h4><p>Bots can open upgrade pull requests and flag known vulnerabilities (CVEs). Small, frequent upgrades are cheap; jumping three major versions under pressure during an incident is not.</p><div class="g">Rule of thumb: critical fixes in days, routine updates every week or month.</div></div>
+<div class="card"><div class="k">Trust the build</div><h4>Signed builds and provenance</h4><p>Build in CI, not on laptops. Sign the artifacts and record provenance: which commit and which build produced this binary. The SLSA framework describes levels of build integrity.</p><div class="g">Deploy only signed artifacts from your own pipeline.</div></div>
+<div class="card"><div class="k">Secure the pipeline</div><h4>Security in CI/CD</h4><p>CI holds keys to production, so protect it: least-privilege tokens, protected branches, required reviews, secret scanning, dependency and static analysis on every change.</p><div class="g">The pipeline is production. Treat it that way.</div></div>
+<div class="card"><div class="k">Stay up</div><h4>Denial of service</h4><p>Absorb and filter at the edge (CDN, DDoS protection), rate limit per user and per IP, make expensive operations cost the caller something (authentication, quotas), and degrade gracefully instead of falling over.</p><div class="g">Know your most expensive endpoint; an attacker will find it.</div></div>
+<div class="card"><div class="k">AI-written code</div><h4>Reviewing what agents produce</h4><p>Agents sometimes invent package names that don't exist, and attackers register those names (slopsquatting). They may hard-code secrets, switch off TLS checks to silence an error, or skip auth on a "temporary" endpoint. Prompt injection is covered in the AI part.</p><div class="g">Check every new dependency exists, is widely used and maintained.</div></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> ask it to justify each new dependency (what it does, how widely it is used, when it was last released, its license), prefer the standard library for small things, and add dependency scanning and SBOM generation to CI.</p>
+</div>
+<div class="demo" data-demo="deps"></div>
+</div>
+
+</div></section>

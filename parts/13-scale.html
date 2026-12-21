@@ -1,0 +1,136 @@
+<section class="part" id="scale" data-nav="Scale"><div class="wrap">
+<div class="part-head">
+<div><div class="num">Part 13</div><h2>Performance and scale: fast enough, big enough, cheap enough</h2></div>
+<div><p>Performance is how quickly one request is served. Scale is how many requests you can serve, and how gracefully that number grows. Both are design decisions with a price. A senior engineer carries rough numbers in their head, measures before changing anything, and adds machinery only when a real bottleneck demands it.</p><p class="src">From <b>SWEBOK v4</b> (Computing Foundations, Software Construction), <b>Site Reliability Engineering</b> (capacity planning, handling overload), <b>Distributed Systems for Fun and Profit</b> (chapter 1) and <b>Microsoft Cloud Design Patterns</b></p></div>
+</div>
+
+<div class="concept" data-topic="perf-bigo">
+<div>
+<h3>Big-O as intuition</h3>
+<p>Big-O notation describes how the work an algorithm does grows as its input grows. It throws away constant factors on purpose: it answers "what happens when the data gets ten times bigger?", not "how many milliseconds will this take?".</p>
+<p>The ladder you should feel in your gut: <b>O(1)</b> does the same work at any size (a hash map lookup). <b>O(log n)</b> adds one step each time the data doubles (binary search, balanced trees): a billion items is about 30 steps. <b>O(n)</b> touches every item once. <b>O(n log n)</b> is the price of sorting. <b>O(n²)</b> compares every item with every other: fine for 1,000 items, painful at 100,000, hopeless at 10 million. <b>O(2<sup>n</sup>)</b> doubles with each extra item, so it only works for tiny inputs.</p>
+<p>Big-O is a statement about large n. At small n the constant factors win: a simple O(n²) insertion sort beats merge sort on ten items, and scanning a 20-element array can be faster than hashing. That is why real sort libraries switch to insertion sort for small pieces.</p>
+<div class="kv">
+<div><b>Choose by operations</b><p>List what you need to do (look up by key, keep things in order, always take the smallest, scan a range) and how often. The data structure follows from that list.</p></div>
+<div><b>Hidden quadratic work</b><p>A "find" inside a loop, or a database query inside a loop (the N+1 problem), is O(n²) wearing a disguise. It looks fine in a demo with 20 rows.</p></div>
+<div><b>Memory counts too</b><p>Space complexity and cache-friendliness matter: a plain array that fits in the CPU cache often beats a "better" structure full of pointers.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> tell it the expected data size ("up to 2 million rows") and ask "what is the time complexity of this, and where is the nested loop?". Agents happily write a list search inside a loop; stating the size up front changes what they pick.</p>
+</div>
+<div class="demo" data-demo="bigo"></div>
+</div>
+
+<div class="concept flip" data-topic="perf-concurrency">
+<div>
+<h3>Concurrency, parallelism and Amdahl's law</h3>
+<p><b>Concurrency</b> is dealing with many things at once: structuring a program so tasks can make progress while others wait. <b>Parallelism</b> is doing many things at once: literally running on several CPU cores at the same instant. A web server juggling 1,000 slow network calls on one core is concurrent; a video encoder using 16 cores is parallel.</p>
+<p>Two everyday tools. <b>Threads</b> let the operating system run several flows of code, possibly in parallel, but each costs memory and switching time. <b>Async I/O</b> (an event loop, async/await, coroutines) lets one thread juggle thousands of waiting tasks cheaply. Most server time is spent waiting on networks and disks rather than computing, so the rule of thumb is: async for I/O-bound work, more cores (processes, threads, workers) for CPU-bound work.</p>
+<p><b>Amdahl's law</b> sets the ceiling. If a fraction p of the work can run in parallel, the best speedup on N cores is 1 / ((1 - p) + p / N). With 90% parallel work, even infinite cores give at most 10x. The serial part (a lock everyone waits for, one shared database, a step that must happen in order) ends up dominating.</p>
+<div class="kv">
+<div><b>I/O-bound or CPU-bound?</b><p>If the CPU sits idle while you wait for the database, more cores won't help; better batching, caching or async will.</p></div>
+<div><b>Find the serial part</b><p>The speedup you can get is decided by what cannot be parallelized, so shrinking that part beats adding cores.</p></div>
+<div><b>Gustafson's view</b><p>In practice we often use more cores to do a bigger job in the same time rather than the same job faster, which softens Amdahl's limit.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> before asking it to "make this parallel", ask it to measure which part is serial and whether the work is CPU-bound or waiting on I/O. Parallelizing the wrong part adds threads, bugs and no speed.</p>
+</div>
+<div class="demo" data-demo="amdahl"></div>
+</div>
+
+<div class="concept" data-topic="perf-race">
+<div>
+<h3>Race conditions, locks and deadlock</h3>
+<p>When two threads share data, the order of their steps is not guaranteed. <code>counter = counter + 1</code> is really three steps: read, add, write. If both threads read 41 before either writes, both write 42 and one increment silently vanishes. That is a <b>race condition</b>: the result depends on timing, so it passes your tests and fails under real load.</p>
+<p>A <b>lock</b> (mutex) lets only one thread at a time run a block of code, so read, add and write become one indivisible unit. Locks cost something: threads queue for them (<b>contention</b>), which recreates a serial part and shrinks your Amdahl speedup. Two threads that each hold one lock and wait for the other's lock will wait forever: a <b>deadlock</b>. The classic prevention is to always take locks in the same order.</p>
+<p>Better still, avoid shared mutable state: atomic operations for counters, immutable data, workers that pass messages instead of sharing memory, or letting the database handle it with transactions.</p>
+<div class="kv">
+<div><b>Symptoms</b><p>Totals that are slightly off, bugs that vanish when you add logging, failures only under load. Timing bugs hide from debuggers.</p></div>
+<div><b>The same bug at system scale</b><p>Two servers updating one row, or two people booking the last seat, are race conditions too. Databases fix them with transactions, row locks or optimistic version checks.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> ask "which data is shared between threads or requests, and what protects it?", and ask for a test that hammers the code from many threads at once. Race bugs rarely appear in single-threaded unit tests.</p>
+</div>
+<div class="demo" data-demo="race"></div>
+</div>
+
+<div class="concept flip" data-topic="perf-measure">
+<div>
+<h3>Measure first: profiling and bottlenecks</h3>
+<p>Donald Knuth's line that "premature optimization is the root of all evil" is a warning about guessing. Programmers are famously bad at predicting where time goes. The cure is measurement: a <b>profiler</b> samples what the program is doing many times a second and reports which functions use the time.</p>
+<p>A <b>flame graph</b> draws those samples. Each bar is a function, its width is its share of total time, and bars stack to show who called whom. You hunt for the widest bars. Making a function that takes 3% of the time infinitely fast can never save more than 3%.</p>
+<p>This is the Theory of Constraints applied to code: a system runs only as fast as its tightest bottleneck, and improving anything else is wasted effort. Fix the bottleneck and a new one appears, so measure again.</p>
+<div class="kv">
+<div><b>Latency vs throughput</b><p>Latency is how long one request takes; throughput is how many finish per second. A bus has high throughput and high latency; a motorbike has the opposite.</p></div>
+<div><b>Percentiles, not averages</b><p>Track p50, p95 and p99. The slowest 1% of requests are often your heaviest users, and an average hides them completely.</p></div>
+<div><b>The USE method</b><p>For each resource (CPU, memory, disk, network) check Utilization, Saturation (work queueing up) and Errors. A quick checklist from Brendan Gregg for finding the constrained resource.</p></div>
+<div><b>Load testing</b><p>Generate realistic traffic in a test environment and raise it until something breaks. That tells you your real capacity and which component fails first.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> when it proposes an optimization, ask for the profile that justified it and a before-and-after measurement. "Add caching everywhere" without a profile is a guess that brings new bugs (stale data).</p>
+</div>
+<div class="demo" data-demo="flame"></div>
+</div>
+
+<div class="concept wide" data-topic="perf-ladder">
+<div>
+<h3>Scaling from one server to millions</h3>
+<p><b>Vertical scaling</b> means buying a bigger machine: easy, no code changes, but there is a ceiling and it is still one machine that can fail. <b>Horizontal scaling</b> means adding more machines: no hard ceiling, but the software must be designed for it, with stateless servers and data that is copied or split.</p>
+<p>Most successful systems climb the same ladder, one rung at a time, and each rung is forced by a specific bottleneck. The skill is not memorizing every rung; it is recognizing which rung you are on and not jumping five ahead. A product with 1,000 users running sharded databases in three regions is paying a fortune in complexity for problems it does not have.</p>
+<div class="kv">
+<div><b>Stateless app servers</b><p>Keep sessions and uploaded files out of the server's own memory and disk, in a shared store. Then any server can handle any request and you can add or remove servers freely.</p></div>
+<div><b>Read replicas</b><p>Copies of the database that serve reads while the primary takes every write. Replicas lag slightly, so a user may not see their own change for a moment.</p></div>
+<div><b>Cache</b><p>Keep hot results in memory (Redis or similar). The hard part is invalidation: deciding when a cached answer is no longer true.</p></div>
+<div><b>Queue and workers</b><p>Move slow work out of the request: the request drops a message and returns, and workers process it at their own pace. The queue also absorbs traffic spikes.</p></div>
+<div><b>Sharding</b><p>Split data across several databases by a shard key such as user id. Writes scale, but queries across shards and re-sharding later are painful.</p></div>
+<div><b>Several regions</b><p>Run the whole stack in different parts of the world for speed and disaster tolerance. Now you must decide how data stays consistent across oceans.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> give it your expected users and growth when you ask for an architecture, then ask "what is the simplest design that handles 10x our current load, and what breaks first at 100x?". Without numbers, agents tend to reach for the most impressive diagram.</p>
+</div>
+<div class="demo" data-demo="ladder"></div>
+</div>
+
+<div class="concept wide" data-topic="perf-patterns">
+<div>
+<h3>Patterns that carry the load</h3>
+<p>The cloud design pattern catalogues give names to the moves on that ladder. Knowing the names lets you ask for them precisely and read other people's designs quickly. When load goes beyond what you planned for, Google's SRE book adds a second lesson: a system should degrade on purpose (serve cheaper answers, reject the least important work first) rather than fall over for everyone.</p>
+<div class="grid">
+<div class="card"><div class="k">Pattern</div><h4>Cache-Aside</h4><p>The app checks the cache first; on a miss it reads the database and stores the answer in the cache with an expiry time. Simple and common.</p><div class="g">Cost: stale reads until the entry expires or is deleted on write.</div></div>
+<div class="card"><div class="k">Pattern</div><h4>Static Content Hosting</h4><p>Serve images, scripts and downloads from object storage and a CDN instead of your app servers, so your expensive servers only do dynamic work.</p><div class="g">Cost: cache-busting file names when you deploy changes.</div></div>
+<div class="card"><div class="k">Pattern</div><h4>Queue-Based Load Leveling</h4><p>Put a queue between a bursty producer and a service, so the service works at a steady pace while the queue absorbs peaks.</p><div class="g">Cost: work becomes asynchronous; users wait for results.</div></div>
+<div class="card"><div class="k">Pattern</div><h4>Sharding</h4><p>Divide a data store into horizontal partitions, each holding a subset of rows chosen by a shard key. Each shard is a smaller, faster database.</p><div class="g">Cost: hot shards, cross-shard queries, painful rebalancing.</div></div>
+<div class="card"><div class="k">Pattern</div><h4>Deployment Stamps</h4><p>Deploy many identical, independent copies of the whole stack (stamps or cells), each serving a group of customers. Grow by adding stamps.</p><div class="g">Cost: more copies to deploy and monitor; routing customers to stamps.</div></div>
+<div class="card"><div class="k">Pattern</div><h4>Geode</h4><p>Deploy backend services into many regions, each able to serve any user, with data replicated between them so users hit the nearest one.</p><div class="g">Cost: global data replication and its consistency trade-offs.</div></div>
+<div class="card"><div class="k">Overload</div><h4>Shed load gracefully</h4><p>Reject excess requests early and cheaply, prioritize critical traffic, give clients quotas, and have clients back off when told the server is busy.</p><div class="g">Rule: a fast "try later" beats a slow timeout for everyone.</div></div>
+<div class="card"><div class="k">Planning</div><h4>Capacity planning</h4><p>Forecast demand, load test to learn what one server really handles, and keep headroom so losing a machine or a zone at peak is survivable.</p><div class="g">Rule: plan for peak plus a failure, not for the average.</div></div>
+</div>
+</div>
+</div>
+
+<div class="concept" data-topic="perf-envelope">
+<div>
+<h3>Back-of-the-envelope estimation</h3>
+<p>Back-of-the-envelope estimation is rough arithmetic done before design, to find out which problems are real. You don't need precise numbers; you need the right power of ten. Is it 10 requests per second (one small server) or 100,000 (a serious distributed system)?</p>
+<p>The recipe: start from daily active users, multiply by actions per user per day, and divide by the seconds in a day (86,400, call it 10<sup>5</sup>) to get average requests per second. Traffic is not flat, so multiply by a peak factor (2x to 10x is common). Storage is writes per day times size times days kept. Bandwidth is requests per second times payload size.</p>
+<div class="kv">
+<div><b>Handy numbers (orders of magnitude)</b><p>1 million requests a day is about 12 per second. A year is about 3 x 10<sup>7</sup> seconds. 1 KB times a million is 1 GB.</p></div>
+<div><b>Latency rules of thumb</b><p>Memory read: about 100 ns. SSD read: about 0.1 ms. Round trip inside a data center: about 0.5 ms. Across a continent: tens of ms; around the world: 150 ms or more.</p></div>
+<div><b>Server capacity</b><p>One ordinary app server handles somewhere between hundreds and a few thousand simple requests per second. Treat that as a guess until you have load tested your own.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> ask it to show any estimate as a chain of multiplications with units, like the calculator here. Mistakes jump out when every step is visible; bits vs bytes and per day vs per second are the usual culprits.</p>
+</div>
+<div class="demo" data-demo="envelope"></div>
+</div>
+
+<div class="concept flip" data-topic="perf-cost">
+<div>
+<h3>Cost is a design constraint</h3>
+<p>In the cloud, every design choice comes with a monthly bill. The big drivers are <b>compute</b> (servers and functions, billed by size and time), <b>storage</b> (per gigabyte per month, plus per operation), <b>egress</b> (data sent out of the cloud to users or other providers, often a surprise) and <b>managed services</b> (databases, queues, AI APIs) that save engineering time but charge for it.</p>
+<p><b>Right-sizing</b> matches machine size to real use: a server idling at 10% CPU is mostly paid-for air. <b>Autoscaling</b> adds and removes servers with load, so you pay for peak capacity only during the peak. Pricing comes in three broad shapes: <b>on-demand</b> (pay as you go, most flexible), <b>reserved or committed</b> (commit for a year or more for a big discount, good for steady baseline load) and <b>spot or preemptible</b> (spare capacity, deeply discounted, that can be taken back at short notice, good for batch jobs that can restart).</p>
+<p>The metric that connects engineering to the business is <b>cost per request</b> (or per user, or per order). If it rises as you grow, the design does not scale economically, even if it scales technically.</p>
+<div class="kv">
+<div><b>Classic surprise bills</b><p>Egress from serving big files without a CDN, log volume nobody reads, forgotten test environments, and calls to paid APIs inside a loop.</p></div>
+<div><b>Engineers cost money too</b><p>A managed database that costs more than a self-run one may still be cheaper once you count the people needed to patch, back up and fail over your own.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> ask it to estimate the monthly cost of a design at today's load and at 10x, and which line item grows fastest. Then check the pricing pages yourself, because prices change and models guess.</p>
+</div>
+<div class="demo" data-demo="costper"></div>
+</div>
+
+</div></section>

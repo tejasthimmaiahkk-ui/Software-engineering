@@ -1,0 +1,81 @@
+<section class="part" id="domain" data-nav="Domain"><div class="wrap">
+<div class="part-head">
+<div><div class="num">Part 4</div><h2>Modeling the domain</h2></div>
+<div><p>The hardest part of most software is not the technology, it is the business: the rules, the words, the exceptions. Domain-driven design (DDD) is a toolkit for turning that messy knowledge into a model the code can follow, and for deciding where to spend your best effort. This part also covers design patterns and state machines, the shared vocabulary you will use when describing a design to people and to agents.</p><p class="src">From <b>Domain-Driven Design Reference</b> by Eric Evans, <b>Software Engineering: A Modern Approach</b> by Marco Tulio Valente (ch. 6, Design Patterns) and the classic <b>Design Patterns</b> catalogue by Gamma, Helm, Johnson and Vlissides</p></div>
+</div>
+
+<div class="concept" data-topic="dom-language">
+<div>
+<h3>Ubiquitous language and bounded contexts</h3>
+<p>Listen to a company for a day and you will hear the same word mean different things. To Sales a "customer" is a lead with a deal stage. To Shipping it is a name and a door. To Billing it is a legal entity with a tax number and overdue invoices. Each meaning is correct <em>in its own place</em>.</p>
+<p>DDD's answer has two halves. A <em>ubiquitous language</em>: the team and the experts agree on precise words and use them everywhere, in conversation, tickets, class names and tests. If the experts say "booking", the code says <code>Booking</code>, not <code>ReservationRecord</code>. And a <em>bounded context</em>: an explicit boundary inside which one model and one language apply. Inside the Shipping context, "customer" has exactly one meaning.</p>
+<div class="kv">
+<div><b>Why not one big model?</b><p>A single shared Customer class grows every field from every department, every rule conflicts, and every team must coordinate to change it. It is coupling in its purest form.</p></div>
+<div><b>Translate at the boundary</b><p>Contexts exchange information through explicit translations: when Sales closes a deal it publishes "customer signed", and Billing builds its own Account from it. Each side keeps its own model.</p></div>
+<div><b>Contexts and teams</b><p>A bounded context is usually owned by one team and often maps to one service or module. Clear boundaries let teams move without asking each other for permission.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> give the agent a short glossary of your domain terms and the context they belong to, and tell it to use those exact names. When the agent invents a synonym ("client", "user", "account" for the same thing), the model is drifting.</p>
+</div>
+<div class="demo" data-demo="contexts"></div>
+</div>
+
+<div class="concept flip" data-topic="dom-blocks">
+<div>
+<h3>Entities, value objects and aggregates</h3>
+<p>Inside a context, DDD gives you a small set of building blocks. Most design mistakes in business code come from choosing the wrong one.</p>
+<div class="kv">
+<div><b>Entity</b><p>Something with an identity that lasts while its details change. A customer who moves house is still the same customer; you track them by an ID.</p></div>
+<div><b>Value object</b><p>Something defined only by its values, with no identity: an amount of money, an address, a date range. Two 500-rupee amounts are interchangeable. Make them immutable and give them behaviour (<code>money.add(other)</code> checks the currency).</p></div>
+<div><b>Aggregate</b><p>A cluster of objects treated as one unit for changes, with one <em>aggregate root</em> as its only door. An Order and its line items form one aggregate; outsiders ask the Order to change a line, they never edit the line directly. The root enforces the rules (invariants) for the whole cluster.</p></div>
+<div><b>Repository and factory</b><p>A repository looks like a collection of aggregates (<code>orders.find(id)</code>, <code>orders.save(order)</code>) and hides the storage. A factory builds complex aggregates in a valid state.</p></div>
+<div><b>Domain events and services</b><p>A domain event records something the business cares about ("OrderShipped"), so other parts can react. A domain service holds logic that belongs to no single entity, such as transferring money between two accounts.</p></div>
+</div>
+<p>Keep aggregates small: one aggregate per transaction, and refer to other aggregates by ID, not by holding them. Big aggregates cause lock contention and slow loads; tiny ones cannot protect their rules.</p>
+<p class="tip"><b>Directing an agent:</b> name the aggregate roots and their invariants in your prompt ("Order is the root; total must not exceed the customer's credit limit; no changes after shipping"). Then check that no code outside the root writes to line items directly.</p>
+</div>
+<div class="demo" data-demo="aggregate"></div>
+</div>
+
+<div class="concept" data-topic="dom-strategic">
+<div>
+<h3>Strategic design: where to invest</h3>
+<p>Not all parts of a system deserve the same care. DDD splits the business into <em>subdomains</em>. The <em>core domain</em> is what makes the company special, the reason customers choose it: for a food delivery app, matching orders to couriers fast. <em>Supporting</em> subdomains are necessary and specific to you but not a differentiator (restaurant menu management). <em>Generic</em> subdomains are problems everyone has (payments, email, login, maps).</p>
+<p>The rule of investment follows: put your best people and most careful modelling into the core; build supporting parts simply; buy or use off-the-shelf services for generic ones. Building your own payment processor is usually a way to spend a year not improving the product.</p>
+<p>A <em>context map</em> draws how bounded contexts relate, and the relationship names say who has power over whom. <em>Upstream</em> contexts affect <em>downstream</em> ones; the downstream side must decide how to cope.</p>
+<div class="kv">
+<div><b>Cooperative</b><p>Partnership (two teams succeed or fail together and plan jointly), shared kernel (a small model both share and change only together), customer/supplier (upstream plans around downstream's needs).</p></div>
+<div><b>Defensive</b><p>Conformist (downstream simply adopts upstream's model), anticorruption layer (downstream translates upstream's model so it cannot leak in), separate ways (do not integrate at all).</p></div>
+<div><b>Publishing</b><p>Open-host service (upstream offers one well-defined API for all consumers) and published language (a documented exchange format, like a versioned event schema).</p></div>
+<div><b>Big ball of mud</b><p>A part with no clear model or boundaries. Draw a line around it, put an anticorruption layer in front, and don't let its mess spread.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> when integrating a third-party API, ask for an anticorruption layer: "wrap the provider in an adapter that returns our own domain types; no provider types outside the adapter". Swapping providers later then touches one folder.</p>
+</div>
+<div class="demo" data-demo="contextmap"></div>
+</div>
+
+<div class="concept wide" data-topic="dom-patterns">
+<div>
+<h3>Design patterns: a shared vocabulary</h3>
+<p>A design pattern is a named, reusable solution to a problem that keeps recurring in software design. The 1994 "Gang of Four" book catalogued 23, in three families: <em>creational</em> (how objects get made), <em>structural</em> (how objects are put together) and <em>behavioral</em> (how objects share work and communicate).</p>
+<p>Their real value today is vocabulary. "Put an adapter in front of the old API" or "make pricing a strategy" says in five words what would otherwise take a paragraph, to a colleague or to an AI agent. The danger is the opposite: applying patterns because they exist. Every pattern adds indirection, so use one when you can name the smell it fixes.</p>
+<p class="tip"><b>Directing an agent:</b> name the pattern and the reason together: "use the Strategy pattern for shipping cost, because we add a new carrier every few months". If an agent introduces a Factory, Visitor or Singleton you didn't ask for, ask what problem it solves here; often the honest answer is none.</p>
+</div>
+<div class="demo" data-demo="patterns"></div>
+</div>
+
+<div class="concept flip" data-topic="dom-state">
+<div>
+<h3>State machines</h3>
+<p>Many business objects have a lifecycle: an order is placed, paid, shipped, delivered, maybe cancelled or returned. A <em>state machine</em> makes that lifecycle explicit: a fixed set of states, the events that move between them (<em>transitions</em>), and <em>guards</em> that must be true for a transition to happen ("can only return within 30 days").</p>
+<p>The common alternative is a pile of booleans: <code>isPaid</code>, <code>isShipped</code>, <code>isCancelled</code>. Six flags give 64 combinations, but only a handful are real states. The rest (shipped but not paid, cancelled and delivered) are bugs waiting for a code path to create them. A single <code>status</code> field with explicit transitions makes impossible states impossible to represent.</p>
+<div class="kv">
+<div><b>Illegal transitions are rejected</b><p>Asking to ship an unpaid order is not a silent no-op; it is an error with a reason. That error is a gift: it shows exactly which code path has a wrong assumption.</p></div>
+<div><b>One place for the rules</b><p>The transition table is the whole lifecycle on one screen. Product managers can read it, testers can cover every row, and new states are added deliberately.</p></div>
+<div><b>Side effects on transitions</b><p>Sending the shipping email belongs to the Paid to Shipped transition, not to whichever button happened to set a flag.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> ask for "an explicit state machine for Order with a transition table, guards and a rejected-transition error; no boolean status flags". Then ask for one test per allowed and per forbidden transition.</p>
+</div>
+<div class="demo" data-demo="statemachine"></div>
+</div>
+
+</div></section>

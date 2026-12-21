@@ -1,0 +1,104 @@
+<section class="part" id="delivery" data-nav="DevOps"><div class="wrap">
+<div class="part-head">
+<div><div class="num">Part 10</div><h2>Shipping: delivery and DevOps</h2></div>
+<div><p>Code on a laptop is worth nothing until it runs in front of users. This part follows a change from commit to production: how teams branch and merge, how a pipeline builds and checks every change, how releases roll out without hurting users, and how to measure whether the whole machine is getting faster and safer. When agents write code quickly, this path becomes the bottleneck, so it is worth understanding deeply.</p><p class="src">From <b>Software Engineering at Google</b> (chapters 16, 18, 21 to 25), <b>Site Reliability Engineering</b> (release engineering), <b>SWEBOK v4</b> (Configuration Management, Operations), <b>Valente</b> (chapter 10), <b>The Twelve-Factor App</b> and the <b>DORA</b> research programme</p></div>
+</div>
+
+<div class="concept" data-topic="del-vcs">
+<div>
+<h3>Version control and branching</h3>
+<p>Version control records every change as a <b>commit</b>: a snapshot with an author, a time and a message saying why. It lets many people work at once, lets you find which change broke something, and lets you go back. A good commit is one logical change that builds and passes tests on its own.</p>
+<p>The big decision is how long work lives apart from the main line (often called <b>main</b> or <b>trunk</b>). While your branch is open, everyone else keeps changing main, and your branch drifts away from it. Merge pain does not grow in a straight line with time: more days means more of other people's changes, and each one is more likely to overlap with yours.</p>
+<div class="kv">
+<div><b>Trunk-based development</b><p>Everyone merges small changes into main at least daily, hiding unfinished features behind flags. Google works this way at enormous scale, with a "one version" rule: one copy of each library, no long-lived forks.</p></div>
+<div><b>Feature branches</b><p>A branch per feature, merged by pull request after review. Fine when branches live a day or two; painful when they live weeks.</p></div>
+<div><b>GitFlow</b><p>A heavier model with develop, release and hotfix branches. It suits software shipped in versions (installed apps, libraries), and is usually overkill for a web service deployed continuously.</p></div>
+<div><b>Monorepo vs polyrepo</b><p>One repository for everything makes cross-cutting changes atomic and dependencies consistent, but needs serious tooling. Many repositories give teams independence, at the cost of version drift between them.</p></div>
+</div>
+<p><b>Code ownership</b> files (like OWNERS or CODEOWNERS) say who must approve changes to each directory, so review reaches someone who knows the area.</p>
+<p class="tip"><b>Directing an agent:</b> keep agent work on short-lived branches, rebased on main often, merged within a day. An agent that works for a week on a branch hands you a merge, not a feature.</p>
+</div>
+<div class="demo" data-demo="branches"></div>
+</div>
+
+<div class="concept flip" data-topic="del-ci">
+<div>
+<h3>Continuous integration and builds</h3>
+<p><b>Continuous integration (CI)</b> is a practice before it is a tool: everyone integrates into main frequently, and every change is built and tested automatically. The rule that makes it work is <b>keep main green</b>: if a change breaks the build, fixing or reverting it beats every other task, because a red main blocks everyone.</p>
+<p>A <b>pipeline</b> is the sequence of checks a change passes through. Put the fast, cheap checks first so most mistakes are caught in minutes, and run independent stages in parallel. The time from push to a clear answer, the <b>feedback loop</b>, is one of the most important numbers in a team's life.</p>
+<p>Builds should be <b>hermetic</b> (depend only on declared inputs, not whatever is installed on the machine) and <b>reproducible</b> (same inputs, same output, bit for bit). Then results can be cached: Google's build system, Bazel, rebuilds and retests only what a change actually affects.</p>
+<div class="kv">
+<div><b>Semantic versioning</b><p>MAJOR.MINOR.PATCH: bump major for breaking changes, minor for new features, patch for fixes. A promise, and only as good as the people keeping it.</p></div>
+<div><b>Lockfiles</b><p>Record the exact version of every dependency, including indirect ones, so every build uses the same code. Update them deliberately, with tests.</p></div>
+<div><b>Diamond dependencies</b><p>Your app uses A and B; both use C, but need different major versions. Only one can win. The more dependencies, the more often this bites.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> agents add dependencies freely. Ask for every new dependency to be justified, pinned in the lockfile, and checked for maintenance and licence. And make "CI is green" the definition of done for any agent task.</p>
+</div>
+<div class="demo" data-demo="pipeline"></div>
+</div>
+
+<div class="concept" data-topic="del-deploy">
+<div>
+<h3>Deployment strategies</h3>
+<p>Every release is a bet that the new version works. Deployment strategies decide <b>how many users are exposed before you find out</b>, and how fast you can undo it.</p>
+<div class="kv">
+<div><b>Big bang</b><p>Stop everything, replace it all, start again. Simple, but causes downtime and exposes every user at once.</p></div>
+<div><b>Rolling</b><p>Replace servers a few at a time. No downtime, but old and new versions run side by side for a while, so they must be compatible.</p></div>
+<div><b>Blue-green</b><p>Run two full environments; deploy to the idle one, then switch traffic in one step. Rollback is just switching back, but you pay for double capacity.</p></div>
+<div><b>Canary</b><p>Send a small slice of traffic (say 1 to 5%) to the new version, compare its error rates and latency with the old, then widen. Named after canaries in coal mines.</p></div>
+<div><b>Shadow traffic</b><p>Copy real requests to the new version but throw away its answers. Zero user impact, but only safe for reads, or with side effects disabled.</p></div>
+</div>
+<p><b>Rollback</b> (go back to the last good version) is usually the safest first move in an incident; <b>roll forward</b> (ship a fix) is tempting but slower and riskier under pressure. Rollback only works if the database still fits the old code, so schema changes follow <b>expand and contract</b>: add the new column, deploy code that writes both, migrate data, and only later remove the old column. Never couple a destructive schema change to the same release as the code.</p>
+<p class="tip"><b>Directing an agent:</b> for any change involving a migration, ask the agent to show that the previous version of the app still works against the new schema. If it can't, the release cannot be rolled back.</p>
+</div>
+<div class="demo" data-demo="deploy"></div>
+</div>
+
+<div class="concept flip" data-topic="del-flags">
+<div>
+<h3>Feature flags and progressive delivery</h3>
+<p>A <b>feature flag</b> is an if-statement whose condition lives in configuration, not code: "show the new checkout to these users". Flags split two things that used to be one: <b>deploy</b> (putting code on servers) and <b>release</b> (letting users see it). You can deploy unfinished code to production every day, safely switched off, and release it later with a configuration change instead of a deploy.</p>
+<p>That unlocks <b>progressive delivery</b>: turn a feature on for staff first, then 1% of users, 10%, 50%, everyone, watching metrics at each step. Users are assigned by hashing their ID into a bucket, so the same person stays in or out as the percentage grows. A <b>kill switch</b> is a flag that turns a feature off instantly when it misbehaves, which is much faster than any rollback.</p>
+<div class="kv">
+<div><b>Kinds of flag</b><p>Release flags (temporary, for rollout), experiment flags (A/B tests), ops flags (kill switches, load shedding) and permission flags (paid tier). Only the last two should live long.</p></div>
+<div><b>Flag debt</b><p>Every flag doubles the paths through the code. Flags left at 100% for months are dead branches waiting to confuse someone. Give each release flag an owner and an expiry date.</p></div>
+<div><b>Configuration as code</b><p>Flag and config changes are production changes. Keep them versioned, reviewed and audited like code; a bad config push can take a service down as fast as a bad binary.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> ask for risky features to ship behind a flag that defaults to off, with a named kill switch, and ask for the cleanup task (removing the flag and the old path) to be written at the same time.</p>
+</div>
+<div class="demo" data-demo="flags"></div>
+</div>
+
+<div class="concept" data-topic="del-infra">
+<div>
+<h3>Infrastructure as code and containers</h3>
+<p><b>Infrastructure as code</b> means servers, networks and databases are described in files that are versioned and reviewed, then applied by a tool. Most such tools are <b>declarative</b>: you describe the end state you want ("three web servers, one database"), not the steps, and the tool works out what to change. The environment can then be recreated from scratch, and "who changed that setting?" has an answer in history.</p>
+<p>Servers become <b>immutable</b>: you never patch a running machine by hand; you build a new image and replace the old one. A <b>container</b> packages an app with everything it needs to run and shares the host's operating system kernel, so it starts in seconds and is light. A <b>virtual machine</b> emulates a whole computer with its own kernel: heavier, but stronger isolation.</p>
+<p>An <b>orchestrator</b> such as Kubernetes runs containers across many machines. In plain words: you tell it the <b>desired state</b> ("4 copies of app version 2"), and a control loop keeps comparing that with the <b>actual state</b> and acting on the difference. A container crashes, it starts another. A machine dies, it reschedules elsewhere. Someone changes a container by hand, it replaces it. This is called <b>reconciliation</b>. <b>Serverless</b> platforms go one step further: you hand over a function and the platform handles servers and scaling entirely, in exchange for limits on runtime and control.</p>
+<div class="kv">
+<div><b>The twelve-factor app</b><p>A classic checklist for cloud services. Highlights: keep config in the environment, not the code; make processes stateless so any copy can serve any request; treat logs as event streams; keep dev, staging and production as similar as possible.</p></div>
+<div><b>Environments</b><p>Dev, staging, production. Every difference between staging and production (data size, config, versions) is a place where "worked in staging" can still fail live.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> ask for infrastructure changes as reviewed code with a plan of what will be created, changed and destroyed. Never let an agent "just fix it" by hand in production: the next reconcile or redeploy will quietly undo the fix.</p>
+</div>
+<div class="demo" data-demo="reconcile"></div>
+</div>
+
+<div class="concept flip" data-topic="del-dora">
+<div>
+<h3>Measuring delivery: the four key metrics</h3>
+<p>The DORA research programme (DevOps Research and Assessment) surveyed thousands of teams over many years and found four measures that predict delivery performance:</p>
+<div class="kv">
+<div><b>Deployment frequency</b><p>How often you ship to production.</p></div>
+<div><b>Lead time for changes</b><p>How long from a commit to that commit running in production.</p></div>
+<div><b>Change failure rate</b><p>What share of deployments cause a failure that needs a fix or rollback.</p></div>
+<div><b>Time to restore service</b><p>How long it takes to recover when something does fail.</p></div>
+</div>
+<p>The first two measure <b>speed</b>, the last two <b>stability</b>. The striking finding is that they move <em>together</em>: the best teams ship more often <em>and</em> break less, because small, frequent changes are easier to test, review, debug and undo than big, rare ones. Speed versus safety is mostly a false trade-off.</p>
+<p>Use them to find bottlenecks, not to rank people. <b>Goodhart's law</b> applies: when a measure becomes a target, it stops being a good measure. Reward deployment frequency alone and you get trivial deploys; punish failures and people stop reporting them.</p>
+<p class="tip"><b>Directing an agent:</b> agents can raise deployment frequency overnight. Watch change failure rate and time to restore at the same time; if those worsen, the pipeline's checks, not the agent's speed, are what need work.</p>
+</div>
+<div class="demo" data-demo="dora"></div>
+</div>
+
+</div></section>

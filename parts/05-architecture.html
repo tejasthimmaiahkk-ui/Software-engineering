@@ -1,0 +1,94 @@
+<section class="part" id="architecture" data-nav="Architecture"><div class="wrap">
+<div class="part-head">
+<div><div class="num">Part 5</div><h2>Software architecture</h2></div>
+<div><p>Architecture is not a diagram on a wiki. It is the small set of decisions that shape everything else and are expensive to undo: how the system is split, how the parts talk, where data lives. This part is about making those decisions on purpose, writing them down, and changing them safely when the world moves.</p><p>An AI agent will happily write a thousand lines inside whatever shape you give it. Choosing the shape is your job.</p><p class="src">From <b>SWEBOK v4</b> (Software Architecture), <b>Software Engineering: A Modern Approach</b> (ch 7), <b>Microsoft Cloud Design Patterns</b> and <b>Software Engineering at Google</b> (ch 25)</p></div>
+</div>
+
+<div class="concept" data-topic="arch-decisions">
+<div>
+<h3>Architecture is the decisions that are hard to change</h3>
+<p>Every system has an architecture, whether anyone chose it or not. The useful definition: architecture is the set of <em>significant decisions</em>, the ones that would cost weeks or months to reverse. Which language and database, whether you run one deployable or twenty, whether parts talk by direct calls or by events, who owns which data.</p>
+<p>Those decisions are driven by <b>architecturally significant requirements</b>: the few needs that actually bend the design. "Must handle 50 orders a second at lunch", "must keep working when the payment provider is down", "must pass a data-residency audit". A list of a hundred features rarely changes the architecture; one hard quality requirement often does.</p>
+<div class="kv">
+<div><b>One-way and two-way doors</b><p>A two-way door (a library choice inside one module) is cheap to walk back, so decide fast. A one-way door (your primary database, your public API, splitting into services) deserves a written comparison and a second opinion.</p></div>
+<div><b>Concerns, views and viewpoints</b><p>Different people worry about different things: developers about modules, operators about deployment, security about trust boundaries. SWEBOK calls each angle a viewpoint, and a diagram drawn from it a view. No single picture serves everyone.</p></div>
+<div><b>The C4 model</b><p>Four zoom levels for drawing a system: Context (the system and the people and systems around it), Containers (deployable apps and data stores), Components (major parts inside one container) and Code. Most teams only maintain the first two or three.</p></div>
+<div><b>Architecture decision records</b><p>A short note per significant decision: the context, what you chose, what it costs. Kept in the repo next to the code, numbered, never edited after the fact (a later ADR supersedes an earlier one).</p></div>
+</div>
+<div class="panel">
+<h4>A sample ADR</h4>
+<p><b>ADR 7: Use a single PostgreSQL database for orders, menus and riders.</b> Status: accepted.</p>
+<p><b>Context.</b> Three developers, launch in one city in four months. Orders need transactions across menu prices and payments. Expected peak is well within what one database server handles.</p>
+<p><b>Decision.</b> One PostgreSQL instance with separate schemas per module. Modules may not read each other's tables directly; they call each other's code.</p>
+<p><b>Consequences.</b> Simple transactions and one backup to manage. We accept a single point of scaling; if write load outgrows it, the schema boundaries let us split by module later. Revisit when we launch a third city.</p>
+</div>
+<p class="tip"><b>Directing an agent:</b> before a big build, ask the agent to list the architecturally significant requirements it is assuming and to draft ADRs for its three biggest choices, each with at least one rejected alternative. If it cannot name a rejected alternative, it has not really decided.</p>
+</div>
+<div class="demo" data-demo="c4"></div>
+</div>
+
+<div class="concept flip" data-topic="arch-styles">
+<div>
+<h3>Architectural styles</h3>
+<p>A style is a reusable shape: a set of component types and rules for how they connect. Styles are not exclusive; a real system is usually layered inside each service, event-driven between services, and client-server at the edge. Knowing the names lets you say "this module should be ports and adapters" to a colleague or an agent and get the right thing.</p>
+<div class="kv">
+<div><b>Layered</b><p>Presentation, application, domain, data access. Each layer only calls the one below. Easy to understand; the risk is "lasagna" where every small change touches every layer.</p></div>
+<div><b>Hexagonal (ports and adapters) and clean architecture</b><p>The domain sits in the middle and knows nothing about databases or HTTP. It defines ports (interfaces); adapters plug the outside world in. The dependency arrows point inward, so you can test the core with no infrastructure.</p></div>
+<div><b>MVC</b><p>Model (data and rules), View (what the user sees), Controller (turns input into actions). Born in desktop GUIs, now in most web and mobile frameworks.</p></div>
+<div><b>Event-driven</b><p>Components announce facts ("order placed") to a broker; anyone interested reacts. Producers don't know their consumers, which decouples teams but makes the overall flow harder to see.</p></div>
+<div><b>Pipes and filters, microkernel, serverless</b><p>A chain of independent processing steps; a small core with plugins; and functions that a cloud platform runs on demand, so you never manage servers (you trade control and cold starts for zero idle cost).</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> name the style and the dependency rule explicitly ("hexagonal: the domain package must not import anything from the web or db packages"), then ask it to add an automated check that fails the build if the rule is broken.</p>
+</div>
+<div class="demo" data-demo="styles"></div>
+</div>
+
+<div class="concept" data-topic="arch-micro">
+<div>
+<h3>Monolith, modular monolith, microservices</h3>
+<p>A <b>monolith</b> is one deployable unit. A <b>modular monolith</b> is one deployable with strict internal boundaries (modules own their data and talk through defined interfaces). <b>Microservices</b> split those modules into separately deployed services that talk over the network.</p>
+<p>The honest trade-off: microservices buy you <em>independent deployment and independent scaling</em>, and they charge you for it in network calls that can fail, data spread across databases (no more simple joins or transactions), and much more operational work: a pipeline, dashboards, alerts and on-call for every service.</p>
+<div class="kv">
+<div><b>Conway's law</b><p>Systems end up shaped like the communication structure of the teams that build them. So the real question is how many teams need to ship independently. One team rarely benefits from ten services.</p></div>
+<div><b>Team size decides</b><p>A rule of thumb: start as a modular monolith; split out a service when a team is blocked by others' release schedule, or one part needs very different scaling or reliability.</p></div>
+<div><b>The distributed monolith</b><p>The worst of both: services that must be deployed together, share one database, or call each other in long synchronous chains. You pay the network and operations cost and still cannot ship independently.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> agents love generating microservices because the boilerplate is free for them. Ask instead for a modular monolith with one folder per module, a public interface per module and a test that forbids cross-module imports. Splitting later is easy when the seams are already clean.</p>
+</div>
+<div class="demo" data-demo="micro"></div>
+</div>
+
+<div class="concept wide" data-topic="arch-patterns">
+<div>
+<h3>Cloud design patterns: a toolbox grouped by problem</h3>
+<p>Microsoft's Cloud Design Patterns catalog names solutions to problems that show up again and again once a system runs on many machines. You don't need to memorise them. You need to recognise the problem ("a slow downstream service is taking us down with it") and know a pattern exists ("circuit breaker, bulkhead"). Then you can ask for it by name and check the agent built it properly.</p>
+<div class="steps">
+<div><b>Reliability</b>Retry, Circuit Breaker, Bulkhead, Health Endpoint Monitoring, Leader Election: survive partial failure.</div>
+<div><b>Messaging</b>Queue-Based Load Leveling, Competing Consumers, Publisher-Subscriber, Claim Check: decouple in time.</div>
+<div><b>Data</b>Cache-Aside, CQRS, Event Sourcing, Sharding, Materialized View: read fast, write safely.</div>
+<div><b>Gateways</b>Gateway Routing, Aggregation and Offloading, Backends for Frontends: one tidy front door.</div>
+<div><b>Migration</b>Strangler Fig, Anti-Corruption Layer: replace old systems a slice at a time.</div>
+<div><b>Security</b>Valet Key, Gatekeeper, Federated Identity: grant only what's needed.</div>
+</div>
+<p>Every pattern has a cost. Retry multiplies load on a struggling service; CQRS gives you two models to keep in sync; Event Sourcing makes "fix that bad row" a project. The "when not to use" line is the most senior part of each card.</p>
+<p class="tip"><b>Directing an agent:</b> when you ask for a pattern, ask for its failure behaviour too: "add retry with exponential backoff and jitter, at most 3 attempts, only for idempotent calls, and log every retry". A pattern without limits is a new outage.</p>
+</div>
+<div class="demo" data-demo="cloudpatterns"></div>
+</div>
+
+<div class="concept flip" data-topic="arch-evolve">
+<div>
+<h3>Evolving systems: strangler fig and fitness functions</h3>
+<p>Big-bang rewrites fail so often that they have their own folklore: the new system chases a moving target, never reaches feature parity, and the old one keeps earning the money. The <b>strangler fig</b> pattern (named after a vine that slowly grows around a tree) is the alternative: put a facade in front of the old system, then move one route or feature at a time to new code, until nothing is left behind the facade.</p>
+<div class="kv">
+<div><b>Anti-corruption layer</b><p>A translator between the new code and the legacy model, so legacy names, quirks and data shapes don't leak into your clean design.</p></div>
+<div><b>The feature parity trap</b><p>Legacy systems do things nobody documented. Before moving a route, record real traffic or compare old and new responses side by side (a "shadow" run) instead of trusting the spec.</p></div>
+<div><b>Fitness functions</b><p>From evolutionary architecture: automated checks that keep an architectural property true as the code changes. "No module imports another module's internals", "p95 latency under 300 ms in the load test", "no new calls to the legacy database".</p></div>
+<div><b>Architectural debt</b><p>Debt that lives in the structure (a shared database, a wrong service boundary) costs far more interest than messy code in one file. Track it in ADRs and pay it down route by route.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> migrations are where agents shine and also where they cut corners. Ask for one route per change, a feature flag or routing rule that can send traffic back instantly, and a comparison test that runs the old and new path on the same inputs.</p>
+</div>
+<div class="demo" data-demo="strangler"></div>
+</div>
+
+</div></section>

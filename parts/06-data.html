@@ -1,0 +1,113 @@
+<section class="part" id="data" data-nav="Data"><div class="wrap">
+<div class="part-head">
+<div><div class="num">Part 6</div><h2>Data outlives code</h2></div>
+<div><p>You can rewrite an app in a month. The data it collected is still there in ten years, with every mistake in its shape preserved. So the decisions about data deserve the most care: which kind of store, which indexes, how concurrent writes stay correct, how it is copied and split across machines, cached, migrated and backed up.</p><p>Agents generate queries and schemas in seconds. Whether those schemas survive real traffic, concurrent users and a bad deploy is the part you have to judge.</p><p class="src">From <b>SWEBOK v4</b> (Computing Foundations: database management), <b>Site Reliability Engineering</b> (ch 26, data integrity), <b>Distributed Systems for Fun and Profit</b> (ch 1) and <b>Microsoft Cloud Design Patterns</b></p></div>
+</div>
+
+<div class="concept" data-topic="data-models">
+<div>
+<h3>Choosing a data model</h3>
+<p>Start from the <em>access patterns</em>, not the technology: what questions will the app ask, how often, how fast, and how much will it write? A data model is a bet on those questions. Relational databases bet on "we don't know all the questions yet", which is why they are the safe default. Specialised stores bet on one kind of question and answer it brilliantly.</p>
+<div class="kv">
+<div><b>Relational (SQL)</b><p>Tables, rows, a fixed schema, joins and transactions. Normalisation (storing each fact once) keeps data consistent. Handles most apps far beyond the size people fear.</p></div>
+<div><b>Document and key-value</b><p>Store a whole object (a cart, a profile) and fetch it by key in one go. Great when you read and write the same shape together; awkward when you need to join across documents.</p></div>
+<div><b>Wide-column and time-series</b><p>Built for enormous write volumes partitioned by a key, such as messages per chat or readings per sensor, and for queries by time range.</p></div>
+<div><b>Graph, search and object storage</b><p>Graph stores follow relationships many hops deep. Search engines rank fuzzy text matches. Object storage holds big files cheaply. Each is usually a second store next to your main database.</p></div>
+</div>
+<p><b>Polyglot persistence</b> means using several stores, each for what it does best. It is powerful and it costs: every extra store is another thing to back up, secure, monitor and keep in sync. Add one when the main database genuinely struggles, not because a blog post said so.</p>
+<p class="tip"><b>Directing an agent:</b> give the agent your top five queries and expected volumes before it designs a schema, and ask it to show how each query is served (which table, which index). A schema designed without the queries is a guess.</p>
+</div>
+<div class="demo" data-demo="datamodel"></div>
+</div>
+
+<div class="concept flip" data-topic="data-index">
+<div>
+<h3>Indexes</h3>
+<p>Without an index, finding one user by email means reading every row: a <b>full table scan</b>. Work grows in step with the table (O(n)). An index is a separate, sorted structure, usually a <b>B-tree</b>, that lets the database jump to the right rows in a handful of steps. Because each B-tree node holds hundreds of keys, even a billion rows is only a few levels deep (O(log n)).</p>
+<div class="kv">
+<div><b>Composite indexes and column order</b><p>An index on <code>(city, signup_date)</code> works like a phone book sorted by city, then date. It helps queries on city, or city and date, but not on date alone. Put the column you filter by equality first.</p></div>
+<div><b>Indexes cost writes</b><p>Every insert and update must also update every index on the table, and indexes take disk and memory. Index what your queries need, not every column.</p></div>
+<div><b>Query plans</b><p>The database decides how to run each query. <code>EXPLAIN</code> shows its plan: scan or index, join order, estimated rows. Reading plans is the most useful database skill there is.</p></div>
+</div>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Query</th><th>Index on (city, signup_date)?</th></tr></thead>
+<tbody>
+<tr><td><code>WHERE city = 'Pune'</code></td><td class="good">Yes, uses the first column</td></tr>
+<tr><td><code>WHERE city = 'Pune' AND signup_date &gt; '2026-01-01'</code></td><td class="good">Yes, both columns</td></tr>
+<tr><td><code>WHERE signup_date &gt; '2026-01-01'</code></td><td class="bad">No, the leading column is missing</td></tr>
+</tbody></table></div>
+<p class="tip"><b>Directing an agent:</b> ask for the <code>EXPLAIN</code> output of every query on a hot path, run against realistic data volumes, and for a list of which index serves each query. Agents test on ten rows, where every query is fast.</p>
+</div>
+<div class="demo" data-demo="index"></div>
+</div>
+
+<div class="concept" data-topic="data-tx">
+<div>
+<h3>Transactions and isolation</h3>
+<p>A transaction groups several reads and writes into one unit. <b>ACID</b> names its promises: <b>Atomic</b> (all or nothing), <b>Consistent</b> (rules like "balance never negative" hold afterwards), <b>Isolated</b> (concurrent transactions don't see each other's half-done work) and <b>Durable</b> (once committed, it survives a crash).</p>
+<p>Isolation is the slippery one. Full isolation (<b>serializable</b>: as if transactions ran one at a time) is expensive, so databases offer weaker <b>isolation levels</b> and most run at <em>read committed</em> by default. Each weaker level allows certain anomalies, and the bugs they cause only appear under concurrent load, never in a demo.</p>
+<div class="kv">
+<div><b>The anomalies</b><p>Dirty read (seeing uncommitted data), non-repeatable read (a value changes mid-transaction), phantom (new rows appear), lost update (one write silently overwrites another) and write skew (two transactions each check a rule, then both break it).</p></div>
+<div><b>Pessimistic locking</b><p>Lock the rows you read (<code>SELECT ... FOR UPDATE</code>) so others wait. Simple and safe; slow under heavy contention and can deadlock.</p></div>
+<div><b>Optimistic locking</b><p>Don't lock; keep a version number and update only if it hasn't changed. If it has, retry. Great when conflicts are rare.</p></div>
+</div>
+<p>Names vary between databases: PostgreSQL's "repeatable read" is really snapshot isolation, and MySQL's behaves differently again. Check your database's documentation for what each level actually prevents.</p>
+<p class="tip"><b>Directing an agent:</b> for any code that reads a value and writes based on it (stock, seats, balances, limits), ask the agent which anomaly could hit it and how it is prevented: an atomic update, a lock, a version check or serializable with retries. Then ask for a test that runs two copies concurrently.</p>
+</div>
+<div class="demo" data-demo="isolation"></div>
+</div>
+
+<div class="concept flip" data-topic="data-scale">
+<div>
+<h3>Replication and partitioning</h3>
+<p>When one database machine is not enough, there are two moves, and real systems use both. <b>Replication</b> keeps copies of the same data on several machines, for fault tolerance and to spread reads. <b>Partitioning</b> (sharding) splits the data so each machine holds only part of it, to spread writes and storage.</p>
+<div class="kv">
+<div><b>Leader-follower</b><p>All writes go to one leader, which streams changes to followers that serve reads. Followers lag slightly, so a user may not see their own write: you need read-your-writes handling, like reading from the leader right after a write.</p></div>
+<div><b>Multi-leader and leaderless</b><p>Several nodes accept writes (good for many regions or offline devices), at the price of write conflicts that someone has to resolve.</p></div>
+<div><b>Range vs hash partitioning</b><p>Range (A to F on node 1) keeps neighbours together for range queries but creates hot spots. Hashing the key spreads load evenly but scatters ranges.</p></div>
+<div><b>Consistent hashing</b><p>Nodes and keys sit on a ring; each key belongs to the next node clockwise. Adding a node moves only the keys between it and its neighbour, instead of reshuffling nearly everything as <code>hash % N</code> does.</p></div>
+</div>
+<p>Partitioning is a one-way door: cross-partition queries and transactions get hard, and the partition key is very difficult to change later. Exhaust indexes, caching, a bigger machine and read replicas first.</p>
+<p class="tip"><b>Directing an agent:</b> when sharding comes up, ask the agent which queries would need to touch every shard, what happens to the hottest key (a celebrity account, a viral product), and how rebalancing works when a node is added.</p>
+</div>
+<div class="demo" data-demo="hashring"></div>
+</div>
+
+<div class="concept" data-topic="data-cache">
+<div>
+<h3>Caching</h3>
+<p>A cache keeps copies of expensive-to-get data somewhere fast. It is the cheapest big performance win in most systems and the source of the famous joke that there are only two hard problems in computing: naming things and cache invalidation.</p>
+<div class="kv">
+<div><b>Cache-aside</b><p>The app checks the cache; on a miss it reads the database and fills the cache. The most common pattern. Writes go to the database and should delete (invalidate) the cached copy.</p></div>
+<div><b>Write-through and write-behind</b><p>Write-through updates cache and database together (fresh, slower writes). Write-behind updates the cache and saves to the database later (fast, but data can be lost if the cache dies).</p></div>
+<div><b>TTL and eviction</b><p>A time to live bounds how stale data can get. When the cache is full, an eviction policy picks the victim: LRU drops the least recently used item, LFU the least frequently used.</p></div>
+<div><b>Stampedes</b><p>When a hot key expires, thousands of requests miss at once and all hit the database (a thundering herd). Fixes: let one request refresh while others wait, refresh early, or add random jitter to TTLs.</p></div>
+</div>
+<p>Don't cache what must be exact at the moment of use (a balance just before a payment, stock at checkout) and be careful caching per-user data in a shared cache: a bug in the key can show one user's data to another. A CDN is a cache too, for static files and pages, close to users.</p>
+<p class="tip"><b>Directing an agent:</b> for every cache, ask four questions: what is the key, what is the TTL, what invalidates it on write, and what happens when the cache is down? If the app fails without the cache, it is no longer a cache.</p>
+</div>
+<div class="demo" data-demo="cache"></div>
+</div>
+
+<div class="concept flip" data-topic="data-life">
+<div>
+<h3>Schema changes, backups and data integrity</h3>
+<p>During a deploy, old and new versions of your app run side by side for minutes, and sometimes you roll back. So every schema change must work with both versions at once. The technique is <b>expand and contract</b> (also called parallel change): add the new shape, move over gradually, and only then remove the old shape.</p>
+<div class="steps">
+<div><b>1 · Expand</b>Add new columns or tables. Nothing uses them yet, so nothing breaks.</div>
+<div><b>2 · Dual write</b>New app version writes both old and new shapes, still reads the old one.</div>
+<div><b>3 · Backfill</b>A batch job fills the new shape for existing rows, in small chunks.</div>
+<div><b>4 · Switch reads</b>Read from the new shape. Old shape still written, so rollback is safe.</div>
+<div><b>5 · Contract</b>Stop writing the old shape, wait, back up, then drop it.</div>
+</div>
+<div class="kv">
+<div><b>Backups are worthless; restores are priceless</b><p>The SRE book's point: nobody wants backups, they want to recover. A backup you have never restored is a hope, not a plan. Test restores regularly and time them.</p></div>
+<div><b>RPO and RTO</b><p>Recovery point objective: how much data you can afford to lose (the last 5 minutes? a day?). Recovery time objective: how long you can be down while restoring. They decide how often you back up and how.</p></div>
+<div><b>Soft deletes, retention and privacy</b><p>A soft delete marks a row as deleted instead of removing it, which makes undo easy and makes real deletion your job later. Personal data must be deletable on request and kept no longer than needed, including in backups and logs.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> never accept a migration that renames or drops a column in the same deploy as the code change. Ask for the expand and contract steps as separate pull requests, each one safe to roll back, plus a written restore test for the backup.</p>
+</div>
+<div class="demo" data-demo="migration"></div>
+</div>
+
+</div></section>

@@ -1,0 +1,111 @@
+<section class="part" id="reliability" data-nav="Reliability"><div class="wrap">
+<div class="part-head">
+<div><div class="num">Part 11</div><h2>Reliability and operations</h2></div>
+<div><p>Software is only useful while it works. This part is about running systems in production: deciding how reliable is reliable enough, seeing what is happening inside, spreading load, surviving overload and disasters, and handling the bad night when things break anyway.</p><p class="src">From <b>Site Reliability Engineering</b> (Google), <b>Building Secure and Reliable Systems</b> (Google) and <b>SWEBOK v4</b> (Software Engineering Operations)</p></div>
+</div>
+
+<div class="concept" data-topic="rel-slo">
+<div>
+<h3>SLIs, SLOs and error budgets</h3>
+<p>Users never see your uptime dashboard. They see whether the page loaded and whether the payment went through. Reliability work starts by writing that down as numbers.</p>
+<p>An <b>SLI</b> (service level indicator) measures something users feel, usually as a ratio: good events divided by all events. "Share of checkout requests that succeed in under 400 ms" is a good SLI. "CPU usage" is not, because nobody feels your CPU. An <b>SLO</b> (service level objective) is the target for that SLI over a window, such as 99.9% over 30 days. An <b>SLA</b> (service level agreement) is a contract that says what you owe customers, usually credits, if you miss. Set the SLA looser than the SLO so you get a warning before you owe money.</p>
+<p>Why not aim for 100%? Each extra nine costs roughly ten times more effort, users cannot tell the difference past a point (their own wifi and phone network fail more often than that), and a 100% target means you can never change anything. The gap between the SLO and 100% is the <b>error budget</b>: unreliability you are allowed to spend on shipping features, experiments and migrations. When it runs out, an agreed policy kicks in: slow releases down and fix reliability first.</p>
+<div class="kv">
+<div><b>One shared number</b><p>A 99.9% SLO over 30 days lets you fail 0.1% of requests, about 43 minutes of full outage. "Developers want speed, operations wants stability" becomes one budget both sides watch.</p></div>
+<div><b>Burn rate</b><p>How fast you are spending the budget compared with an even pace. A burn rate of 1 uses it up exactly at the end of the window; 10 empties it in 3 days. Good alerts fire on fast burns, not on single errors.</p></div>
+<div><b>Pick a few</b><p>Two to four SLIs per user journey (availability, latency, sometimes freshness or correctness) beat fifty metrics nobody agreed on.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> ask it to define SLIs from the user's side for each critical journey (sign in, search, pay), state each SLO and its window, and add burn-rate alerts instead of alerts on every error.</p>
+</div>
+<div class="demo" data-demo="nines"></div>
+</div>
+
+<div class="concept flip" data-topic="rel-observe">
+<div>
+<h3>Observability: metrics, logs and traces</h3>
+<p>Monitoring tells you <em>that</em> something is wrong. Observability is being able to ask new questions about <em>why</em> without shipping new code first. Three kinds of telemetry do most of the work.</p>
+<div class="kv">
+<div><b>Metrics</b><p>Numbers over time: request rate, error count, latency histograms, queue depth. Cheap to store and fast to query, so they drive dashboards and alerts. Weak at explaining one strange request.</p></div>
+<div><b>Logs</b><p>Records of events. Write them structured (fields like <code>request_id</code>, <code>order_id</code>, <code>duration_ms</code>) so you can filter and count instead of searching prose. Never log passwords, tokens or personal data you don't need.</p></div>
+<div><b>Traces</b><p>The path of one request across services, made of <b>spans</b>: timed units of work, each with a parent. A trace ID passed along in request headers stitches the spans together, so you can see which hop was slow.</p></div>
+</div>
+<p>Google's SRE book suggests the <b>four golden signals</b> for any user-facing service: latency, traffic, errors and saturation (how full your most constrained resource is). Two handy checklists: <b>RED</b> for services (rate, errors, duration) and <b>USE</b> for resources like disks and CPUs (utilization, saturation, errors).</p>
+<p>Watch <b>cardinality</b>, the number of distinct label combinations. A metric labelled by user ID creates millions of time series and can wreck your monitoring bill. Keep high-cardinality details in logs and traces.</p>
+<p>Alerts are not dashboards. Page a human only for symptoms users feel (errors, slowness, budget burning), only when action is needed now, and only with a clear next step. Causes like "CPU at 90%" belong on a dashboard. Every alert that fires and needs nothing trains people to ignore the next one: that is <b>alert fatigue</b>.</p>
+<p class="tip"><b>Directing an agent:</b> ask for structured logs with a request ID on every line, distributed tracing across every service call (OpenTelemetry is the common standard), and a short list of alerts, each linked to a runbook. Then ask: which of these would wake someone up, and what would they do?</p>
+</div>
+<div class="demo" data-demo="trace"></div>
+</div>
+
+<div class="concept" data-topic="rel-tail">
+<div>
+<h3>Percentiles and tail latency</h3>
+<p>Averages lie about latency. If 98 requests take 30 ms and 2 take 3 seconds, the average is about 90 ms, a number no user ever experienced. Use percentiles instead: <b>p50</b> (the median) is the typical request; <b>p95</b> and <b>p99</b> are what the unluckiest 5% and 1% get. Your most active users make the most requests, so they meet the p99 every day.</p>
+<p>The tail gets worse with <b>fan-out</b>. If one page calls 50 backends in parallel and has to wait for all of them, it is as slow as the slowest one. If each backend is slow 1% of the time, the chance that at least one of the 50 is slow is 1 &minus; 0.99<sup>50</sup>, about 40%. A rare problem at the bottom becomes a common problem at the top.</p>
+<div class="kv">
+<div><b>Hedged requests</b><p>If a reply hasn't arrived by about the p95 time, send the same request to a second replica and use whichever answers first. It cuts the tail sharply for a few percent of extra load. Only safe for idempotent reads.</p></div>
+<div><b>Timeouts and deadlines</b><p>Give every call a timeout shorter than its caller's, and pass a deadline down the chain so work stops once the user has already given up.</p></div>
+<div><b>Measure it properly</b><p>Record latency as histograms, not averages. Never average percentiles from different servers; merge the histograms and compute the percentile from the result.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> when it reports performance, ask for p50, p95 and p99 under realistic load and data sizes, not an average from one run on a laptop.</p>
+</div>
+<div class="demo" data-demo="tail"></div>
+</div>
+
+<div class="concept flip" data-topic="rel-lb">
+<div>
+<h3>Load balancing and overload</h3>
+<p>A load balancer spreads requests across copies of a service. The algorithm matters most when servers are not identical, which in practice they never are: a noisy neighbour on the same host, a garbage collection pause, an older machine.</p>
+<div class="kv">
+<div><b>Round robin</b><p>Each server in turn. Fair when servers are equal; a slow server still gets its full share and builds a queue.</p></div>
+<div><b>Least connections</b><p>Send to the server with the fewest requests in flight. Adapts to slow servers by itself, which makes it a good default.</p></div>
+<div><b>Weighted</b><p>Bigger machines get a bigger share. Works while the weights are right, and weights go stale.</p></div>
+<div><b>Consistent hashing</b><p>Route by a key (user ID, cache key) so the same key lands on the same server, and adding a server moves only a small slice of keys. Used for caches and sticky sessions.</p></div>
+</div>
+<p><b>Health checks</b> take dead servers out of rotation; without them the balancer keeps sending traffic into a black hole. <b>Autoscaling</b> adds servers as load rises, but new servers take minutes to start, so it cannot save you from a sudden spike on its own.</p>
+<p>When load exceeds capacity, something has to give. <b>Load shedding</b> rejects some requests quickly (HTTP 503) so the rest succeed, instead of everyone queueing until they time out. <b>Graceful degradation</b> serves a cheaper answer, such as cached results or fewer recommendations, instead of none. Without these you get a <b>cascading failure</b>: one overloaded server slows down, its traffic shifts to the others, they overload too, clients retry and add even more load, and the whole fleet falls over.</p>
+<p class="tip"><b>Directing an agent:</b> ask "what happens when this service gets three times its normal traffic?" Look for timeouts, retries capped and spread out with backoff and jitter, bounded queues, and a defined way to shed or degrade.</p>
+</div>
+<div class="demo" data-demo="lb"></div>
+</div>
+
+<div class="concept" data-topic="rel-incident">
+<div>
+<h3>Incidents, on-call and postmortems</h3>
+<p>Things will break. Mature teams are not the ones that never have outages; they notice quickly, limit the damage and learn.</p>
+<div class="steps">
+<div><b>1 · Detect</b>An alert or a user report. Assign a severity.</div>
+<div><b>2 · Mitigate</b>Stop the bleeding: roll back, fail over, turn off the flag, shed load.</div>
+<div><b>3 · Communicate</b>Status page, stakeholders, regular updates.</div>
+<div><b>4 · Resolve</b>The real fix, tested and verified.</div>
+<div><b>5 · Learn</b>A blameless postmortem with owned action items.</div>
+</div>
+<p><b>Mitigate first, debug later.</b> The urge to understand the bug is strong, but users don't care why checkout is broken. Most outages are caused by changes, so "what changed?" is the first question, and rolling back the recent change is often the fastest fix. Investigate afterwards, safely.</p>
+<div class="kv">
+<div><b>Roles</b><p>In a bigger incident, split the work: an incident commander coordinates and decides, an operations lead makes changes, a communications lead keeps people informed. One person doing all three does all three badly.</p></div>
+<div><b>Severity levels</b><p>Agree them in advance (for example SEV1 for a major outage or data loss, SEV3 for a minor degradation) so nobody debates at 2 a.m. whether to wake people up.</p></div>
+<div><b>Blameless postmortems</b><p>Ask what in the system let a reasonable person make that mistake, not who to blame. Blame teaches people to hide information, and hidden information causes the next outage.</p></div>
+<div><b>Toil and runbooks</b><p>Toil is manual, repetitive work that grows with the service. Google's SRE teams cap it at about half their time and spend the rest removing it. Runbooks turn tribal knowledge into steps; good runbooks later become scripts.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> before launch, ask for a runbook for every alert (what it means, how to check, how to mitigate, how to roll back) and confirm that rollback is a single, practised command.</p>
+</div>
+<div class="demo" data-demo="incident"></div>
+</div>
+
+<div class="concept flip" data-topic="rel-dr">
+<div>
+<h3>Backups and disaster recovery</h3>
+<p>Two numbers define a recovery plan. <b>RPO</b> (recovery point objective) is how much data you can afford to lose, measured in time: with an RPO of one hour you lose at most the last hour of writes. <b>RTO</b> (recovery time objective) is how long you can afford to be down. Both are cheap to relax and expensive to tighten.</p>
+<div class="kv">
+<div><b>Backups are not replication</b><p>Replication keeps a live copy in sync, which saves you when a machine or a whole zone dies. It also copies mistakes instantly: a deleted table is deleted everywhere. Only point-in-time backups take you back to before the mistake. You need both.</p></div>
+<div><b>The 3-2-1 rule</b><p>Three copies of the data, on two kinds of storage, one off-site. Today "off-site" usually means another region and another account with separate credentials, so ransomware or one compromised admin cannot delete everything.</p></div>
+<div><b>Test the restore</b><p>A backup you have never restored is a hope, not a backup. Run restore drills and time them; that measured time is your real RTO.</p></div>
+</div>
+<p>Recovery strategies form a cost ladder: <b>restore from backup</b> (cheap, hours of downtime), <b>warm standby</b> (a smaller copy running in another region, ready to scale up within minutes), and <b>active-active</b> (full capacity in several regions serving traffic at once: near-zero downtime, roughly double the cost, and much harder data consistency).</p>
+<p><b>Game days</b> and <b>chaos engineering</b> test the plan on purpose: switch off a zone, kill a database primary, cut a network link, in a controlled way and first in staging, to find the weak spot before reality does.</p>
+<p class="tip"><b>Directing an agent:</b> ask it to state the RPO and RTO the design achieves, how and where backups are stored, who can delete them, and to write the restore procedure as a script you can run in a drill.</p>
+</div>
+<div class="demo" data-demo="rporto"></div>
+</div>
+
+</div></section>

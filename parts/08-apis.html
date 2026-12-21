@@ -1,0 +1,83 @@
+<section class="part" id="apis" data-nav="APIs"><div class="wrap">
+<div class="part-head">
+<div><div class="num">Part 8</div><h2>APIs: promises between systems</h2></div>
+<div><p>An API is a promise: send me this, and I will do that and answer like so. Inside one codebase you can change a function and fix every caller in the same commit. Across teams, companies and app versions installed on phones you will never touch, you can't. That makes API design one of the few decisions that is genuinely hard to undo, and one where senior judgement pays off for years.</p><p class="src">From <b>Software Engineering at Google</b> (Hyrum's law, deprecation, dependency management), <b>SWEBOK v4</b> (Software Construction and Software Design), <b>Software Engineering: A Modern Approach</b> (Valente, chapter 7) and <b>Microsoft Cloud Design Patterns</b></p></div>
+</div>
+
+<div class="concept" data-topic="api-styles">
+<div>
+<h3>API styles: REST, RPC, GraphQL and events</h3>
+<p>There is no best style, only a best fit for who calls you and how.</p>
+<div class="kv">
+<div><b>REST over HTTP</b><p>Resources with URLs (<code>/users/42/posts</code>) and standard verbs: GET reads and is safe to repeat, PUT and DELETE are idempotent, POST creates and is not. Status codes carry meaning: 2xx worked, 4xx the caller is wrong (don't retry), 5xx the server failed (maybe retry). Cacheable, universal, easy for outside developers.</p></div>
+<div><b>RPC and gRPC</b><p>Call a remote function. gRPC uses a protobuf schema, a compact binary format, HTTP/2 and generated client code, with streaming. Excellent between your own services; awkward for browsers and third parties.</p></div>
+<div><b>GraphQL</b><p>One endpoint; the client asks for exactly the shape it needs. Cures <b>over-fetching</b> (getting fields you don't use) and <b>under-fetching</b> (needing several round trips). The cost moves to the server: query cost limits, harder caching, and resolvers that can trigger N+1 database queries.</p></div>
+<div><b>Webhooks and event streams</b><p>Instead of clients polling "anything new?", the server calls them (webhook) or publishes facts to a log others read (Kafka-style stream). Webhooks need signatures, retries and idempotent receivers.</p></div>
+</div>
+<p>Two edge patterns from the Cloud Design Patterns: an <b>API gateway</b> is one front door that routes requests, terminates TLS, checks auth and applies rate limits (gateway routing, offloading, aggregation). A <b>backend for frontend</b> (BFF) is a small server per client type, shaped for that client's screens and usually owned by the same team as the app.</p>
+<p class="tip"><b>Directing an agent:</b> ask the agent to justify its API style by consumer. Public third-party developers: REST with an OpenAPI spec. Internal high-volume calls: gRPC. Many different screens over one rich data graph: GraphQL. Telling others something happened: events or webhooks.</p>
+</div>
+<div class="demo" data-demo="apistyles"></div>
+</div>
+
+<div class="concept flip" data-topic="api-contracts">
+<div>
+<h3>Contracts, versioning and compatibility</h3>
+<p>Once someone depends on your API, every change is a negotiation. <b>Hyrum's law</b> (named at Google) says it bluntly: with enough users, every observable behaviour of your system will be depended on by somebody, whatever the documentation promises. The order of results, the exact error text, how long a call takes.</p>
+<div class="kv">
+<div><b>Backward and forward compatible</b><p>Backward: the new server still works for old clients. Forward: old code tolerates newer data, usually by ignoring fields it doesn't know. Mobile apps make this vital: old versions live on phones for years.</p></div>
+<div><b>Additive changes are the safe path</b><p>Add optional fields and new endpoints. Never rename, remove, retype or reuse. To change something, add the new thing beside the old, migrate callers, then retire the old.</p></div>
+<div><b>Semantic versioning</b><p>MAJOR.MINOR.PATCH: breaking change bumps major, new feature bumps minor, fix bumps patch. It is a promise about compatibility, only as good as your discipline.</p></div>
+<div><b>Deprecation is work</b><p>Announce, add warnings and <code>Sunset</code> headers, measure who still calls the old thing, help them move, then remove it. Google's experience: without an owner and a deadline, old APIs live forever.</p></div>
+</div>
+<p><b>Schemas</b> (OpenAPI for HTTP, protobuf for gRPC) make the contract machine-checkable. <b>Consumer-driven contract tests</b> go further: each consumer publishes the requests and responses it relies on, and the provider's build fails if a change would break one. The old <b>robustness principle</b> ("be liberal in what you accept") has limits: accepting sloppy input means sloppy clients become dependencies you can never tighten. Modern advice is to be strict about what you accept and tolerant only of unknown extra fields.</p>
+<p class="tip"><b>Directing an agent:</b> before an agent changes an API, ask it to list each change as additive or breaking for old clients, run the consumers' contract tests, and never reuse a protobuf field number.</p>
+</div>
+<div class="demo" data-demo="compat"></div>
+</div>
+
+<div class="concept" data-topic="api-chains">
+<div>
+<h3>Synchronous chains and asynchronous flows</h3>
+<p>When service A calls B, which calls C, while the user waits, the chain is only up when every link is up. <b>Availability multiplies</b>: five services at 99.9% each give about 99.5% together, roughly three and a half hours of failure a month instead of 43 minutes. <b>Latency adds</b>, and slow outliers compound: if a request fans out to many backends, the chance that at least one is having a slow moment grows fast.</p>
+<p>The fix is to keep the user-facing path short. Do what the user needs to see synchronously, then hand the rest to a queue: accept the order, return "received", and let payment capture, emails, analytics and fulfilment happen in the background. The cost is that the system becomes eventually consistent and harder to trace, so you need status pages, notifications and correlation IDs.</p>
+<div class="kv">
+<div><b>Choreography</b><p>Each service reacts to events ("order placed") and emits its own. No central brain, easy to add listeners, but nobody can see the whole flow in one place.</p></div>
+<div><b>Orchestration</b><p>A coordinator (a workflow engine or a saga orchestrator) tells each step what to do and handles failures. The flow is visible and testable; the coordinator is one more critical dependency.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> ask the agent to draw the call graph for one user request and count the synchronous hops. Anything the user doesn't need in the response should go async, with a way to see its status.</p>
+</div>
+<div class="demo" data-demo="chain"></div>
+</div>
+
+<div class="concept flip" data-topic="api-design">
+<div>
+<h3>Designing a good API</h3>
+<p>A good API reads like the consumer's domain, not your database. Name resources as nouns in the caller's words, be boringly consistent (plural collections, one casing style, the same field name everywhere), and make the common case short.</p>
+<div class="kv">
+<div><b>Errors are part of the API</b><p>One error shape everywhere: a machine-readable code, a human message, and a correlation ID for support. RFC 9457 "problem details" is a good standard shape. Use 4xx versus 5xx correctly; clients decide whether to retry from it.</p></div>
+<div><b>Safe retries for POST</b><p>Accept an <code>Idempotency-Key</code> header on anything that creates or charges, so a client retry after a timeout can't do the work twice (see Part 7).</p></div>
+<div><b>Long-running work</b><p>Don't hold a connection open for minutes. Return <code>202 Accepted</code> with a status URL to poll, or call a webhook when done (the async request-reply pattern).</p></div>
+<div><b>Auth at the edge</b><p>Validate tokens once at the gateway and pass a verified identity inward; authorise per resource in the service. Part 12 covers the details.</p></div>
+</div>
+<p><b>Rate limits and quotas</b> protect your service and share it fairly. A <b>token bucket</b> is the usual algorithm: a bucket holds up to B tokens and refills at R per second; each request spends one, and an empty bucket means <code>429 Too Many Requests</code> with a <code>Retry-After</code> header. It allows short bursts up to B while holding the long-run rate to R. A quota is the slower cousin: so many calls per day or month, often tied to a pricing tier.</p>
+<p class="tip"><b>Directing an agent:</b> ask for a short API design review before code: resources, endpoints with example requests and responses, error catalogue, pagination, idempotency and rate limits. Reviewing that page is far cheaper than reviewing the code.</p>
+</div>
+<div class="demo" data-demo="bucket"></div>
+</div>
+
+<div class="concept" data-topic="api-paging">
+<div>
+<h3>Pagination, filtering and lists that change</h3>
+<p>Any list endpoint will one day return too much, so page from day one and cap the page size. There are two common ways.</p>
+<div class="kv">
+<div><b>Offset pagination</b><p><code>?page=3&amp;size=20</code> becomes "skip 40, take 20". Simple, and users can jump to page 7. But deep pages are slow (the database still walks past every skipped row), and if items are added or removed while someone pages, they see duplicates or silently miss items.</p></div>
+<div><b>Cursor (keyset) pagination</b><p>Return an opaque cursor that encodes the last item's sort key; the next page asks for items after it. Stable while the list changes and fast with an index. No jumping to page 7, and the sort order needs a unique tie-breaker such as the ID.</p></div>
+</div>
+<p>Filtering and sorting belong in query parameters with an allow-list of fields, so callers can't ask for an unindexed sort that melts the database. Return the cursor for the next page and say clearly when there are no more.</p>
+<p class="tip"><b>Directing an agent:</b> for feeds, logs and any list that changes, ask for cursor pagination on <code>(created_at, id)</code>, a maximum page size, and a test that inserts items between page requests.</p>
+</div>
+<div class="demo" data-demo="paging"></div>
+</div>
+
+</div></section>

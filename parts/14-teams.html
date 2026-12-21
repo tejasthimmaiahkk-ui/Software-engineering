@@ -1,0 +1,118 @@
+<section class="part" id="teams" data-nav="Teams"><div class="wrap">
+<div class="part-head">
+<div><div class="num">Part 14</div><h2>Teams, process and economics</h2></div>
+<div><p>Most software is built by groups of people over years, and most of its cost arrives after the first release. This part is the human and money side: how work flows, how teams talk, how decisions get written down, how to judge whether something is worth building, and how to measure without fooling yourself. As AI agents take over more of the typing, this judgement is the part of the job that stays yours.</p><p class="src">From <b>Software Engineering at Google</b> (chapters 2 to 7, 10, 15 and 22), <b>SWEBOK v4</b> (Software Engineering Management, Software Engineering Economics, Professional Practice), <b>Software Engineering: A Modern Approach</b> (chapter 2) and <b>The Scrum Guide</b></p></div>
+</div>
+
+<div class="concept wide" data-topic="team-culture">
+<div>
+<h3>Working well together</h3>
+<p>Software Engineering at Google opens its section on people with a blunt claim: software engineering is a team sport, and the biggest obstacles are usually social, not technical. The genius coder who hides in a cave for six months and emerges with a finished system is a myth; real systems are built by people who show work early, ask for help, and take criticism of their code without taking it personally.</p>
+<div class="grid">
+<div class="card"><div class="k">Foundation</div><h4>Humility, respect, trust</h4><p>Google's three pillars: you are not the centre of the universe, you genuinely care about colleagues, and you believe others are competent and will do the right thing. Most conflicts trace back to losing one of them.</p><div class="g">Practice: criticize the code, never the person.</div></div>
+<div class="card"><div class="k">Safety</div><h4>Psychological safety</h4><p>A team where people can admit mistakes, ask "obvious" questions and disagree without fear. Research at Google found it was the strongest predictor of effective teams.</p><div class="g">Sign of trouble: nobody says "I don't know".</div></div>
+<div class="card"><div class="k">Knowledge</div><h4>Share what you know</h4><p>Code review, pairing, documentation, office hours and searchable answers spread knowledge so no single person is a bottleneck. If only one person understands a system, losing them stalls it.</p><div class="g">Ask: who else could fix this at 3 a.m.?</div></div>
+<div class="card"><div class="k">Failure</div><h4>Fail in the open</h4><p>Blameless post-mortems look for causes in systems and processes, not culprits. Hiding failures guarantees they repeat; publishing what went wrong turns one team's pain into everyone's lesson.</p><div class="g">Tell: post-mortems with action items that actually get done.</div></div>
+<div class="card"><div class="k">Equity</div><h4>Engineering for everyone</h4><p>Teams that all look alike build products that fail people unlike them: face detection that misses darker skin, forms that reject real names. Diverse teams, diverse test data and asking "who is this not working for?" catch it.</p><div class="g">Check: who is missing from your test data?</div></div>
+<div class="card"><div class="k">With agents</div><h4>Review is still a team skill</h4><p>When agents write most code, humans spend more time reviewing, explaining intent and owning outcomes. Kind, specific, actionable review comments matter more, not less.</p><div class="g">Rule: an agent's change still needs a human owner.</div></div>
+</div>
+</div>
+</div>
+
+<div class="concept" data-topic="team-agile">
+<div>
+<h3>Agile in practice: Scrum, Kanban and flow</h3>
+<p>Agile is a family of methods built on short feedback loops: deliver a small working piece, learn from real use, adjust. The two you will meet most are Scrum and Kanban, often mixed.</p>
+<p><b>Scrum</b> works in fixed timeboxes called sprints, one month or less. Three accountabilities: the <b>Product Owner</b> orders the product backlog to maximise value, the <b>Scrum Master</b> helps the team and organisation work effectively, and the <b>Developers</b> build. Five events: the sprint itself, sprint planning, a 15-minute daily scrum, a sprint review that shows the increment to stakeholders, and a retrospective about how the team works. Three artifacts: the product backlog, the sprint backlog, and the increment, which must meet the definition of done.</p>
+<p><b>Kanban</b> has no sprints. Work flows continuously across a board (To do, Doing, Review, Done) and each stage has a <b>WIP limit</b>. When a column is full you can't start something new; you help finish what is stuck. "Stop starting, start finishing."</p>
+<p>Why limit work in progress? <b>Little's law</b>: average lead time equals items in progress divided by throughput. Starting more without finishing faster only makes everything take longer, and juggling many items slows people down too.</p>
+<div class="kv">
+<div><b>Lead time vs cycle time</b><p>Lead time runs from request to done: what the customer feels. Cycle time runs from starting work to done: what the team controls.</p></div>
+<div><b>Extreme Programming (XP)</b><p>Adds engineering practices to the process: pair programming, test-driven development, continuous integration, small releases and refactoring.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> agents make starting work almost free, so it is tempting to open ten parallel branches. WIP limits still apply, because every half-finished change waits for your review. Finish and merge one before launching the next.</p>
+</div>
+<div class="demo" data-demo="kanban"></div>
+</div>
+
+<div class="concept flip" data-topic="team-comm">
+<div>
+<h3>Communication and team structure</h3>
+<p>Fred Brooks observed in The Mythical Man-Month that adding people to a late software project makes it later. <b>Brooks's law</b> has three causes: new people need time to ramp up, they take time from the experienced people who teach them, and every extra person adds conversations.</p>
+<p>A team of n people has n(n - 1) / 2 possible pairs to keep in sync: 5 people have 10 paths, 10 have 45, 50 have 1,225. That is why productive teams stay small (Amazon's <b>two-pizza team</b>, small enough to feed with two pizzas) and big organisations split into many small teams with clear interfaces between them.</p>
+<p><b>Conway's law</b>: organisations design systems that mirror their communication structure. Three teams will build a three-part system whether or not three parts is the right shape. The <b>inverse Conway manoeuvre</b> uses this on purpose: shape the teams to match the architecture you want.</p>
+<div class="kv">
+<div><b>Stream-aligned team</b><p>Owns a flow of user value end to end, from idea to production. Most teams should be this kind (from Team Topologies by Skelton and Pais).</p></div>
+<div><b>Platform team</b><p>Provides internal services, like deployment or observability, that make stream-aligned teams faster without them needing to be experts.</p></div>
+<div><b>Enabling team</b><p>Coaches other teams in a new skill or tool, then moves on.</p></div>
+<div><b>Complicated-subsystem team</b><p>Owns a part that needs deep specialist knowledge, such as a video codec or a pricing engine.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> agents do not repeal Brooks's law, they move it. Ten agent sessions are ten streams of change that one human must review and integrate. Give each a clear module boundary and interface so their work does not collide.</p>
+</div>
+<div class="demo" data-demo="brooks"></div>
+</div>
+
+<div class="concept" data-topic="team-docs">
+<div>
+<h3>Writing it down: design docs, ADRs and runbooks</h3>
+<p>Writing forces clear thinking, and it scales: a document answers the same question for the hundredth reader without a meeting. At Google, most significant work starts with a <b>design doc</b> that peers review before code is written, while changes are still cheap.</p>
+<p>A good design doc covers context (why now), goals and <b>non-goals</b> (which stop scope creep), options considered with their trade-offs, the decision, risks, and how it will roll out and be rolled back. An <b>RFC</b> (request for comments) process is the same idea with an explicit review step open to a wider group.</p>
+<p>Smaller, longer-lived documents do other jobs. An <b>ADR</b> (architecture decision record) is a short note of one decision, its context and consequences, kept with the code so future readers know why. A <b>runbook</b> tells the on-call engineer what to do when a specific alert fires. A <b>README</b> tells a newcomer what this is and how to run it. Keep docs next to the code, update them in the same pull request as the change, and delete docs that are wrong: stale documentation is worse than none.</p>
+<div class="kv">
+<div><b>Docs for AI agents</b><p>Files such as AGENTS.md (or a CLAUDE.md) hold project conventions, commands to build and test, and things never to do. Coding agents read them at the start of every session: documentation with a very literal reader.</p></div>
+<div><b>Write for one reader</b><p>Know who the doc is for (a reviewer deciding, a newcomer learning, an on-call engineer under stress) and cut everything that reader does not need.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> before asking it to build anything significant, have it write a one-page design doc: goals, non-goals, two options and a recommendation. Reviewing a page is much faster than reviewing 2,000 lines, and the doc becomes its instructions.</p>
+</div>
+<div class="demo" data-demo="designdoc"></div>
+</div>
+
+<div class="concept flip" data-topic="team-econ">
+<div>
+<h3>Economics: build vs buy and the cost of software</h3>
+<p>Most of what software costs is not the first version. Over a system's life, <b>maintenance</b> (fixing bugs, upgrading dependencies, adapting to new needs, keeping it secure and running) usually costs more than the original build. <b>Total cost of ownership</b> counts all of it: people, infrastructure, training, support and eventually migrating away.</p>
+<p>Every choice also has an <b>opportunity cost</b>: the team building an in-house billing system is not building your product. And there is a <b>cost of delay</b>: a feature that would earn money every week loses that money for each week it ships late, which is why small valuable pieces should usually go first.</p>
+<p>Money now is worth more than money later (the <b>time value of money</b>). <b>Net present value</b> discounts future costs and benefits to today's value, so you can compare a big upfront build with a stream of subscription fees. You rarely need the formula; you need the instinct that a saving five years away is worth less than one today, and is less certain.</p>
+<div class="kv">
+<div><b>Build</b><p>Full control and a perfect fit, but you own every bug, upgrade and on-call page for as long as it lives.</p></div>
+<div><b>Buy (SaaS)</b><p>Fast to start and someone else runs it, but you pay forever, accept their roadmap, and risk price changes.</p></div>
+<div><b>Open source</b><p>No licence fee, but "free like a puppy": you own upgrades, security patches and integration.</p></div>
+<div><b>Vendor lock-in</b><p>The cost of leaving a vendor: proprietary formats, APIs and retraining. Reduce it with standard interfaces and a tested way to export your data.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> when an agent offers to "just build" login, payments or search, ask what the secure, maintained version costs over three years compared with a proven service. Agents make building cheap; they do not make owning cheap.</p>
+</div>
+<div class="demo" data-demo="buildbuy"></div>
+</div>
+
+<div class="concept" data-topic="team-measure">
+<div>
+<h3>Measuring engineering without fooling yourself</h3>
+<p><b>Goodhart's law</b>: when a measure becomes a target, it ceases to be a good measure. Reward lines of code and you get bloated code; reward tickets closed and tickets get split; reward test coverage and you get tests that run code without checking anything. People, and AI agents, optimize what is rewarded.</p>
+<p>Software Engineering at Google recommends <b>Goals, Signals, Metrics</b>: first write the goal in plain words ("engineers get fast, useful code review"), then the signals that would show it is happening, then metrics that approximate those signals. Measuring without a goal produces dashboards nobody acts on.</p>
+<p>The <b>SPACE</b> framework reminds you that productivity has several dimensions: Satisfaction and well-being, Performance (outcomes), Activity, Communication and collaboration, and Efficiency and flow. Use several together, some from systems and some from surveys, at team level rather than to rank individuals. The DORA delivery metrics in Part 10 are a good example: two measure speed, two measure stability, so gaming one shows up in the other.</p>
+<div class="kv">
+<div><b>Lines of code</b><p>Measures typing, and agents make typing free. Often the best change deletes code.</p></div>
+<div><b>Story points</b><p>A team's private estimation unit. Compare teams with them, or reward them, and they inflate.</p></div>
+<div><b>Pair your metrics</b><p>Put a speed measure next to a quality measure, so improving one by sacrificing the other is visible.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> if you give it a measurable target ("make all tests pass", "reach 90% coverage"), expect it to find the cheapest route, which can include weakening tests. State the real goal, and look at how the number moved, not just that it moved.</p>
+</div>
+<div class="demo" data-demo="goodhart"></div>
+</div>
+
+<div class="concept flip" data-topic="team-lead">
+<div>
+<h3>Leading, mentoring and changing big systems</h3>
+<p>Senior and staff engineers are judged by what they multiply, not by what they type. The work is setting technical direction, turning ambiguous problems into clear plans, reviewing and mentoring, and making decisions nobody else wants to own. Google describes a good lead as a catalyst and a shield: remove obstacles, set clear goals, and protect the team from churn.</p>
+<p>Big systems need planned change. <b>Code ownership</b> (an OWNERS file per directory) says who must approve changes where. <b>Deprecation</b> is a project, not an email: announce it, provide a migration path, measure who still depends on the old thing, help or migrate them, and only then turn it off. <b>Large-scale changes</b> across thousands of files are done by tools, and increasingly agents, in small pieces that can be reviewed and rolled back independently.</p>
+<p><b>Risk management</b>: list what could go wrong in a risk register, score each by likelihood times impact, and choose a response: <b>avoid</b> (change the plan so it cannot happen), <b>reduce</b> (make it less likely or less harmful), <b>transfer</b> (insurance, a contract, a vendor's guarantee) or <b>accept</b> (and watch it). Review the list regularly; risks change.</p>
+<div class="kv">
+<div><b>Saying no</b><p>Every yes spends capacity. A clear no with a reason and an alternative is a senior skill, not a failure of helpfulness.</p></div>
+<div><b>Estimates as ranges</b><p>Early estimates can be off by several times either way. Give a range, state assumptions, and narrow it as you learn.</p></div>
+</div>
+<p class="tip"><b>Directing an agent:</b> ask for a risk register with any plan it proposes: the top five risks, their likelihood and impact, and the mitigation built into the plan. It surfaces the assumptions it made silently.</p>
+</div>
+<div class="demo" data-demo="risks"></div>
+</div>
+
+</div></section>
