@@ -18,7 +18,7 @@ const frames = [];
 for (let i = 0; i < n; i++) {
   const f = document.createElement('iframe');
   f.width = w; f.height = H; f.title = 'Site at ' + w + ' px, column ' + (i + 1);
-  f.src = '../index.html' + (i === 0 ? location.hash : '');
+  f.src = '../index.html?t=' + Date.now() + (i === 0 ? location.hash : '');
   document.body.append(f); frames.push(f);
 }
 const CSS = `.hero,.part-head>div:last-child,.concept>div:first-child>:not(h3),.whatif,#glossary,footer{display:none!important}
