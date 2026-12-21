@@ -27,7 +27,7 @@ let step = 0, per = 0;
 function place() {
   frames.forEach((f, i) => {
     const d = f.contentDocument; if (!d || !d.body) return;
-    if (!per || step === 0) per = Math.ceil(d.documentElement.scrollHeight / n);
+    if (!per || step <= 1) per = Math.ceil(d.documentElement.scrollHeight / n);
     f.contentWindow.scrollTo(0, i * per + step * (H - 60));
   });
 }
