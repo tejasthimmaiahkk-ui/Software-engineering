@@ -23,11 +23,11 @@ for (let i = 0; i < n; i++) {
 }
 const CSS = `.hero,.part-head>div:last-child,.concept>div:first-child>:not(h3),.whatif,#glossary,footer{display:none!important}
 .concept{min-height:0!important;padding:10px 0!important}.reveal{opacity:1!important;transform:none!important}`;
-let step = 0;
+let step = 0, per = 0;
 function place() {
   frames.forEach((f, i) => {
     const d = f.contentDocument; if (!d || !d.body) return;
-    const per = Math.ceil(d.documentElement.scrollHeight / n);
+    if (!per || step === 0) per = Math.ceil(d.documentElement.scrollHeight / n);
     f.contentWindow.scrollTo(0, i * per + step * (H - 60));
   });
 }

@@ -198,6 +198,15 @@ td .chip,th .chip{white-space:nowrap}
 @media(min-width:1400px){.demo .kv.two,.demo>.kv{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
 .seg button{white-space:nowrap}
 .narrow-only{display:none}@media(max-width:860px){.wide-only{display:none}.narrow-only{display:inline}}
+.demo{container-type:inline-size;container-name:demo}
+.seg{max-width:100%}
+@container demo (max-width:560px){
+ .rng{flex-wrap:wrap;gap:2px 10px;width:100%}
+ .rng span{flex:1 1 auto;white-space:normal;order:1}
+ .rng output{order:2}
+ .rng input{order:3;flex:1 1 100%}
+ .seg button{white-space:normal;text-align:left;line-height:1.25;padding:6px 12px}
+}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
