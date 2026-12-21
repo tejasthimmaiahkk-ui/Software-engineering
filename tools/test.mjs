@@ -103,6 +103,7 @@ for (const d of sel) {
   }
   runFrames(d, 200);
   const txt = d.textContent; if (/NaN|undefined|Infinity|\[object Object\]/.test(txt)) errors.push(`[${d.dataset.demo}] shows NaN/undefined/Infinity/[object Object] in its text: …${txt.match(/.{0,40}(NaN|undefined|Infinity|\[object Object\]).{0,40}/)[0]}…`);
+  { const tw = doc.createTreeWalker(d, 4); let n; while ((n = tw.nextNode())) if (/^(null|undefined|false)$/.test(n.textContent.trim())) { errors.push(`[${d.dataset.demo}] a text node reads "${n.textContent.trim()}"`); break; } }
   try { d._demo.dispose && d._demo.dispose(); } catch (e) { errors.push(`[${d.dataset.demo}] dispose: ${e.stack}`); }
   if (errors.length === before) process.stdout.write(`ok   ${d.dataset.demo}\n`); else process.stdout.write(`FAIL ${d.dataset.demo}\n`);
 }

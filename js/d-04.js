@@ -471,7 +471,8 @@ register('statemachine', root => {
           arrow(ctx, sx, sy, tx, ty, { color: done ? C.amber : live ? C.mint : '#34507f', lw: live || done ? 2 : 1.3, head: 6, dash: e.ev === 'Cancel' || e.ev === 'Return' ? [5, 4] : null });
           if (live) {
             // label the events allowed from the current state
-            const mx = (sx + tx) / 2, my = (sy + ty) / 2, lw = e.ev.length * 6.6 + 10;
+            const lw = e.ev.length * 6.6 + 10, short = Math.hypot(tx - sx, ty - sy) < lw + 12;
+            const mx = (sx + tx) / 2, my = (sy + ty) / 2 - (short ? bh / 2 + 14 : 0);
             box(ctx, mx - lw / 2, my - 9, lw, 18, { fill: '#0c2a2a', stroke: C.mint, r: 9, lw: 1 });
             text(ctx, e.ev, mx, my + 0.5, { size: 10.5, color: C.mint });
           }

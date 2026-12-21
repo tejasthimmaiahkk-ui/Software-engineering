@@ -397,7 +397,7 @@ register('heuristics', root => {
   caption(root, 'What to notice: three scenarios are traps where following the popular rule blindly is the wrong call. Knowing why a rule exists is what lets you break it safely.');
   function render() {
     const c = SC[i];
-    kick.replaceChildren(h('span', { class: 'chip' }, `Scenario ${i + 1} of ${SC.length}`), c.trap && answered.has(i) ? h('span', { class: 'chip warn' }, 'Trap') : null);
+    kick.replaceChildren(...[h('span', { class: 'chip' }, `Scenario ${i + 1} of ${SC.length}`), c.trap && answered.has(i) ? h('span', { class: 'chip warn' }, 'Trap') : null].filter(Boolean));
     q.textContent = c.s; why.textContent = answered.has(i) ? c.w : 'Which rule of thumb fits best?';
     opts.replaceChildren(...c.o.map((o, k) => {
       const b = h('button', { type: 'button' }, o);
