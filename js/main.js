@@ -113,9 +113,10 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObse
     const two = innerWidth > 900;
     const top = navH();
     for (const d of demos) {
-      d.classList.toggle('stick', two);
-      // a tall demo sticks by its bottom edge, so all of it can still be seen
-      d.style.top = two ? Math.min(top, innerHeight - d.offsetHeight - 16) + 'px' : '';
+      // only a demo that fits on screen follows the text; a taller one scrolls normally
+      const fits = two && d.offsetHeight <= innerHeight - top - 12;
+      d.classList.toggle('stick', fits);
+      d.style.top = fits ? top + 'px' : '';
     }
   };
   if ('ResizeObserver' in window) { const ro = new ResizeObserver(upd); demos.forEach(d => ro.observe(d)); }
