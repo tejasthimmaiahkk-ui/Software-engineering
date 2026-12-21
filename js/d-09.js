@@ -343,13 +343,13 @@ register('quality-review', root => {
   return {
     frame(dt) {
       const ctx = s.ctx; s.clear();
-      const W = s.w, H = s.h, l = 38, r = W - 14, t = 40, b = H - 30;
+      const W = s.w, H = s.h, l = 38, r = W - 14, t = 40, b = H - 42;
       const X = x => l + (r - l) * Math.log(x / 10) / Math.log(200);
       const Y = v => b - (b - t) * v / 100;
       line(ctx, l, b, r, b, { color: C.line }); line(ctx, l, t, l, b, { color: C.line });
       for (const v of [0, 50, 100]) { text(ctx, String(v), l - 6, Y(v), { size: 11, color: C.mute, align: 'right', weight: 500 }); line(ctx, l, Y(v), r, Y(v), { color: C.grid }); }
       for (const x of [10, 50, 200, 1000]) text(ctx, String(x), X(x), b + 14, { size: 11, color: C.mute, weight: 500 });
-      text(ctx, 'lines changed', r, b + 14, { size: 11, color: C.mute, align: 'right', weight: 500 });
+      text(ctx, 'lines changed', r, b + 29, { size: 11, color: C.mute, align: 'right', weight: 500 });
       const curve = (f, col) => { ctx.beginPath(); for (let i = 0; i <= 80; i++) { const x = 10 * Math.pow(200, i / 80), px = X(x), py = Y(f(x)); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.stroke(); };
       curve(x => det(x) * 100, C.mint);
       curve(x => tim(x), C.amber);
