@@ -23,7 +23,7 @@ for (const c of $$('.concept[data-topic]')) {
   });
   const sync = () => { const open = grid.querySelectorAll('.wi.open').length; all.textContent = open === items.length ? 'Hide all answers' : 'Show all answers'; };
   all.addEventListener('click', () => { const show = all.textContent.startsWith('Show'); items.forEach(s => s(show)); sync(); });
-  wrap.append(grid); c.append(wrap);
+  wrap.append(grid); c.after(wrap); // outside the concept, so a sticky demo can never slide over it
 }
 
 // ---------- Glossary ----------
