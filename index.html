@@ -91,7 +91,7 @@ section.part{padding:76px 0 24px;border-top:1px solid var(--line)}
 .stage .hud{position:absolute;left:10px;top:10px;background:#0b1730d0;padding:6px 9px;border-radius:8px;font:500 12.5px/1.45 "JetBrains Mono",monospace;color:#d4e0f7;pointer-events:none;white-space:pre;max-width:calc(100% - 20px);overflow:hidden}
 .stage .hud.r{left:auto;right:10px;text-align:right}.stage .hud.b{top:auto;bottom:10px}.stage .hud.r.b{top:auto;bottom:10px}
 .stage .hud:empty{display:none}
-.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
 .rng{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:10px;flex-wrap:nowrap;flex:0 1 auto}
 .rng span{white-space:nowrap}.rng input{flex:1 1 110px;min-width:90px}.rng output{white-space:nowrap}
 .rng output{font:500 13px "JetBrains Mono",monospace;color:var(--ink);min-width:3ch}
@@ -127,7 +127,7 @@ input[type=text],input[type=number],input[type=search],select,textarea{font:16px
 .steps div{flex:1 1 150px;background:var(--bg2);border-radius:12px;padding:12px;font-size:15px}
 .steps div b{display:block;color:var(--acc);font-size:14px}
 /* cards */
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
 .card{background:var(--bg2);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;transition:transform .25s,box-shadow .25s}
 .card:hover{transform:translateY(-3px);box-shadow:0 10px 30px -18px #0008}
 .card h4{margin:0;font-size:18px}
@@ -383,7 +383,7 @@ td .chip,th .chip{white-space:nowrap}
 <div class="demo" data-demo="cone"></div>
 </div>
 
-<div class="concept wide" data-topic="req-quality">
+<div class="concept" data-topic="req-quality">
 <div>
 <h3>Quality attributes: the -ilities</h3>
 <p>Functional requirements decide what a system does; quality attributes decide its shape. Two systems with identical features can need completely different architectures if one serves ten users and the other ten million, or one handles medical records.</p>

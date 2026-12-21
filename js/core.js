@@ -77,19 +77,23 @@ export function stage(root, opts = {}) {
   root.append(el);
   const c = h('canvas'); el.append(c);
   const ctx = c.getContext('2d');
-  const s = { el, c, ctx, w: 1, h: 1, dpr: 1, onresize: null };
+  const s = { el, c, ctx, w: 1, h: 1, dpr: 1, k: 1, onresize: null };
+  // On big screens the stage is drawn at a logical size and scaled up uniformly, so
+  // demos designed for ~660x440 fill large stages instead of floating small in them.
   const fit = () => {
     const r = el.getBoundingClientRect(); s.dpr = Math.min(2, window.devicePixelRatio || 1);
-    s.w = Math.max(1, r.width); s.h = Math.max(1, r.height);
-    c.width = Math.round(s.w * s.dpr); c.height = Math.round(s.h * s.dpr);
-    ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
+    const W = Math.max(1, r.width), H = Math.max(1, r.height);
+    s.k = Math.min(1.6, Math.max(1, Math.min(W / (opts.refW || 660), H / (opts.refH || 440))));
+    s.w = W / s.k; s.h = H / s.k;
+    c.width = Math.round(W * s.dpr); c.height = Math.round(H * s.dpr);
+    ctx.setTransform(s.dpr * s.k, 0, 0, s.dpr * s.k, 0, 0);
     s.onresize && s.onresize();
   };
   s.ro = new ResizeObserver(fit); s.ro.observe(el); fit();
   // pointer position in CSS px; s.onpointer(type, x, y)
-  c.addEventListener('pointerdown', e => { const r = c.getBoundingClientRect(); s.onpointer && s.onpointer('down', e.clientX - r.left, e.clientY - r.top, e); });
-  c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); s.onpointer && s.onpointer('move', e.clientX - r.left, e.clientY - r.top, e); });
-  c.addEventListener('pointerup', e => { const r = c.getBoundingClientRect(); s.onpointer && s.onpointer('up', e.clientX - r.left, e.clientY - r.top, e); });
+  c.addEventListener('pointerdown', e => { const r = c.getBoundingClientRect(); s.onpointer && s.onpointer('down', (e.clientX - r.left) / s.k, (e.clientY - r.top) / s.k, e); });
+  c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); s.onpointer && s.onpointer('move', (e.clientX - r.left) / s.k, (e.clientY - r.top) / s.k, e); });
+  c.addEventListener('pointerup', e => { const r = c.getBoundingClientRect(); s.onpointer && s.onpointer('up', (e.clientX - r.left) / s.k, (e.clientY - r.top) / s.k, e); });
   s.clear = () => { ctx.clearRect(0, 0, s.w, s.h); };
   s.dispose = () => { s.ro.disconnect(); };
   return s;
