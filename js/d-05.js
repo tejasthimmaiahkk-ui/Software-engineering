@@ -509,7 +509,7 @@ register('cloudpatterns', root => {
   const input = h('input', { type: 'text', placeholder: 'Search, like "timeout" or "queue"', 'aria-label': 'Search patterns', style: 'flex:1 1 220px' });
   ctl.append(input);
   const catSeg = seg(row(root), CATS, cat, v => { cat = v; render(); });
-  const svg = h('div', { style: 'max-width:720px' }); root.append(svg);
+  const svg = h('div', { style: 'max-width:560px' }); root.append(svg);
   const count = caption(root, '');
   const list = h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px' }); root.append(list);
   const st = stats(root, [['Patterns shown', '0'], ['In this group', '0']]);
