@@ -71,7 +71,7 @@ export function h(tag, attrs = {}, kids = []) {
 // ---------- stage: a dark canvas panel with HiDPI + resize handling ----------
 // const s = stage(root, { ratio: '16/10' }); s.ctx, s.w, s.h (CSS px), s.onresize = fn, s.el
 export function stage(root, opts = {}) {
-  const el = h('div', { class: 'stage' + (opts.grid === false ? '' : ' grid') });
+  const el = h('div', { class: 'stage' + (opts.grid === false ? '' : ' bp') });
   if (opts.ratio) el.style.aspectRatio = opts.ratio;
   if (opts.minHeight) el.style.minHeight = opts.minHeight + 'px';
   root.append(el);

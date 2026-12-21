@@ -85,14 +85,15 @@ section.part{padding:76px 0 24px;border-top:1px solid var(--line)}
 /* demo + stage */
 .demo{display:flex;flex-direction:column;gap:10px}
 .stage{position:relative;background:var(--stage);border-radius:16px;overflow:hidden;color:var(--stageInk);min-height:300px;aspect-ratio:16/11;max-height:min(76vh,760px)}
-.stage.grid{background-image:linear-gradient(#ffffff07 1px,transparent 1px),linear-gradient(90deg,#ffffff07 1px,transparent 1px);background-size:24px 24px}
+.stage.bp{background-image:linear-gradient(#ffffff07 1px,transparent 1px),linear-gradient(90deg,#ffffff07 1px,transparent 1px);background-size:24px 24px}
 .stage:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff12}
 .stage canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:pan-y}
 .stage .hud{position:absolute;left:10px;top:10px;background:#0b1730d0;padding:6px 9px;border-radius:8px;font:500 12.5px/1.45 "JetBrains Mono",monospace;color:#d4e0f7;pointer-events:none;white-space:pre;max-width:calc(100% - 20px);overflow:hidden}
 .stage .hud.r{left:auto;right:10px;text-align:right}.stage .hud.b{top:auto;bottom:10px}.stage .hud.r.b{top:auto;bottom:10px}
 .stage .hud:empty{display:none}
 .ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.rng{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rng{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:10px;flex-wrap:nowrap;flex:0 1 auto}
+.rng span{white-space:nowrap}.rng input{flex:1 1 110px;min-width:90px}.rng output{white-space:nowrap}
 .rng output{font:500 13px "JetBrains Mono",monospace;color:var(--ink);min-width:3ch}
 button{font:600 14.5px Inter,sans-serif;min-height:44px;padding:0 15px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:background .2s,border-color .2s,color .2s,transform .1s}
 button:hover{border-color:var(--aqua)}
@@ -126,7 +127,7 @@ input[type=text],input[type=number],input[type=search],select,textarea{font:16px
 .steps div{flex:1 1 150px;background:var(--bg2);border-radius:12px;padding:12px;font-size:15px}
 .steps div b{display:block;color:var(--acc);font-size:14px}
 /* cards */
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
 .card{background:var(--bg2);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;transition:transform .25s,box-shadow .25s}
 .card:hover{transform:translateY(-3px);box-shadow:0 10px 30px -18px #0008}
 .card h4{margin:0;font-size:18px}
@@ -159,7 +160,7 @@ th{font-size:13.5px;color:var(--mute);font-weight:600}
 .wi-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 .wi-head h4{margin:0;font-size:20px;color:var(--acc)}
 .wi-all{min-height:40px;font-size:14px}
-.wi-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;align-items:start}
+.wi-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:10px;align-items:start}
 .wi{background:var(--bg2);border-radius:14px;padding:12px 12px 12px 16px;border:1px solid transparent;transition:border-color .2s}
 .wi.open{border-color:color-mix(in srgb,var(--aqua) 45%,transparent)}
 .wi-q{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
@@ -193,6 +194,8 @@ footer a{color:#ffc56e}
  .hero .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}}
 @media(min-width:1900px){body{font-size:18px}.wrap{max-width:1840px}}
 td .chip,th .chip{white-space:nowrap}
+.concept.wide .stage{max-height:min(66vh,640px)}
+@media(min-width:1400px){.demo .kv.two,.demo>.kv{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
 .seg button{white-space:nowrap}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>

@@ -72,7 +72,7 @@ for (const c of $$('.concept[data-topic]')) {
   R.addEventListener('click', () => strip.scrollBy({ left: strip.clientWidth * 0.7 }));
   strip.addEventListener('scroll', upd, { passive: true });
   strip.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && strip.scrollWidth > strip.clientWidth) { strip.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
-  new ResizeObserver(upd).observe(strip); upd();
+  new ResizeObserver(upd).observe(strip); upd(); addEventListener('load', upd); document.fonts && document.fonts.ready.then(upd); setTimeout(upd, 1500);
   if (!menu || !panel) return;
   panel.innerHTML = [...strip.querySelectorAll('a')].map((a, i) => `<a href="${a.getAttribute('href')}"><b>${i < 16 ? i + 1 : '·'}</b>${a.textContent}</a>`).join('');
   const set = open => { panel.hidden = !open; menu.setAttribute('aria-expanded', String(open)); };
