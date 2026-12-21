@@ -105,4 +105,16 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObse
   const rv = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); rv.unobserve(e.target); } }, { rootMargin: '0px 0px -8% 0px' });
   for (const el of $$('.part-head, .concept')) { el.classList.add('rv'); rv.observe(el); }
 }
+// ---------- Keep a demo in view while its text scrolls (two-column layouts only, and only if it fits) ----------
+(function stickyDemos() {
+  const demos = $$('.concept > .demo');
+  const navH = () => ($('nav') ? $('nav').offsetHeight : 64) + 16;
+  const upd = () => {
+    const two = innerWidth > 900;
+    for (const d of demos) d.classList.toggle('stick', two && d.offsetHeight < innerHeight - navH() - 16);
+    document.documentElement.style.setProperty('--stickTop', navH() + 'px');
+  };
+  if ('ResizeObserver' in window) { const ro = new ResizeObserver(upd); demos.forEach(d => ro.observe(d)); }
+  addEventListener('resize', upd); upd();
+})();
 start();

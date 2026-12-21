@@ -207,6 +207,7 @@ td .chip,th .chip{white-space:nowrap}
  .rng input{order:3;flex:1 1 100%}
  .seg button{white-space:normal;text-align:left;line-height:1.25;padding:6px 12px}
 }
+.concept>.demo{align-self:start}.concept>.demo.stick{position:sticky;top:var(--stickTop,84px)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
