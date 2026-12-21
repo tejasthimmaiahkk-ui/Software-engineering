@@ -1,0 +1,6 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Phone-width preview</title>
+<style>body{margin:0;background:#333;display:flex;gap:12px;align-items:flex-start;font:13px system-ui;color:#ccc}iframe{border:0;background:#fff;flex:none}</style></head>
+<body><iframe id="f" src="../index.html" width="360" height="860" title="Site at 360 px"></iframe>
+<script>const w=new URLSearchParams(location.search).get('w');if(w)f.width=w;const s=location.hash;if(s)f.src='../index.html'+s;</script>
+</body></html>
